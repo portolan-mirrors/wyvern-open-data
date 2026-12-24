@@ -105,6 +105,22 @@ GROUP BY year
 ORDER BY year;
 ```
 
+It returns (generated from the same items at the last sync):
+
+| year | scenes |
+|---|---|
+| 2024 | 43 |
+| 2025 | 98 |
+| 2026 | 16 |
+
+Every item's `license` is `CC-BY-4.0`; this returns 0:
+
+```sql
+SELECT count(*) AS not_cc_by
+FROM read_parquet('https://data.source.coop/portolan-mirrors/wyvern-open-data/l2a/items.parquet')
+WHERE license <> 'CC-BY-4.0';
+```
+
 [AGENTS.md](./AGENTS.md) has more recipes: band selection by wavelength, application keywords, a point search, and reading one band window of reflectance from a COG with rasterio.
 
 ## Maps

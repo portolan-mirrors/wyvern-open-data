@@ -85,6 +85,20 @@ GROUP BY year
 ORDER BY year;
 ```
 
+It returns (generated from the same items at the last sync):
+
+| year | scenes |
+|---|---|
+| 2025 | 6 |
+
+Every item's `license` is `CC-BY-4.0`; this returns 0:
+
+```sql
+SELECT count(*) AS not_cc_by
+FROM read_parquet('https://data.source.coop/portolan-mirrors/wyvern-open-data/l1b/items.parquet')
+WHERE license <> 'CC-BY-4.0';
+```
+
 [AGENTS.md](./AGENTS.md) has more recipes: scenes by satellite and band count, and the join to the L2A item of the same capture.
 
 ## Maps
