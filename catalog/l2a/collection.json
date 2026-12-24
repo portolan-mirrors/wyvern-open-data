@@ -104,8 +104,8 @@
       ],
       "title": "Every item as stac-geoparquet",
       "description": "One row per scene, with every item property and asset href, for querying the whole collection with DuckDB or GeoPandas without fetching the item JSON. Rebuilt by tools/build.py from the item JSON, which stays normative.",
-      "file:size": 373829,
-      "file:checksum": "1220547d3f46c0d1f179e824b898c6ccf505cf9ce293ad261b6ae89e73bd88fffdb5"
+      "file:size": 403896,
+      "file:checksum": "12205bc671cf9247e6c4edd449076c289290bb445d17ea7c11db3d5988c3df02f5bd"
     },
     "thumbnail": {
       "href": "./thumbnail.png",
@@ -151,6 +151,17 @@
       "description": "Footprints and centre dots stepped by the scene's eo:cloud_cover percentage.",
       "file:size": 2020,
       "file:checksum": "122092dfa27956a8eaca716306e016b91b2bad4e877fc3111b39bb79b800afceead3"
+    },
+    "version-2026-12-24": {
+      "href": "./versions/2026-12-24.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "archive"
+      ],
+      "title": "Item index as published before the 2026-12-24 sync",
+      "description": "The items.parquet this collection published before the sync of this date. Never rewritten.",
+      "file:size": 373829,
+      "file:checksum": "1220547d3f46c0d1f179e824b898c6ccf505cf9ce293ad261b6ae89e73bd88fffdb5"
     }
   },
   "links": [

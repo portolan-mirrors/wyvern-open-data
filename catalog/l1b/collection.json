@@ -101,8 +101,8 @@
       ],
       "title": "Every item as stac-geoparquet",
       "description": "One row per scene, with every item property and asset href, for querying the whole collection with DuckDB or GeoPandas without fetching the item JSON. Rebuilt by tools/build.py from the item JSON, which stays normative.",
-      "file:size": 76651,
-      "file:checksum": "1220b995bf339814fe014cd09031784cb0439739492f93e71bd7def1078d4773f1bf"
+      "file:size": 77189,
+      "file:checksum": "12203ab4e37b8d407c2f3da19e9b5591ce9fef175ea6ffc924d3af416f1a065fbfe4"
     },
     "thumbnail": {
       "href": "./thumbnail.png",
@@ -137,6 +137,17 @@
       "description": "Standard VNIR (23 bands, Dragonette-001) against extended VNIR (31 bands, Dragonette-002 and -003).",
       "file:size": 2002,
       "file:checksum": "1220a0996cba1101e8f72d7a70bc802fc70ef4d74de4f3dedbee1275cac21cdfb4c6"
+    },
+    "version-2026-12-24": {
+      "href": "./versions/2026-12-24.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "archive"
+      ],
+      "title": "Item index as published before the 2026-12-24 sync",
+      "description": "The items.parquet this collection published before the sync of this date. Never rewritten.",
+      "file:size": 76651,
+      "file:checksum": "1220b995bf339814fe014cd09031784cb0439739492f93e71bd7def1078d4773f1bf"
     }
   },
   "links": [
@@ -257,7 +268,7 @@
       "title": "Dragonette-003 2025-03-19 L1B"
     }
   ],
-  "updated": "2026-12-24T17:32:29Z",
+  "updated": "2026-12-24T17:37:42Z",
   "item_assets": {
     "data": {
       "type": "image/tiff; application=geotiff; profile=cloud-optimized",
