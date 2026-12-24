@@ -288,7 +288,12 @@ def write_built_state(upstream: dict, selected: dict[str, list[str]], refresh: s
                      for i in ids}
         else:
             earlier = built.get(cid) or recorded.get(cid, {})
-            items = {i: earlier.get(i, "unrecorded") for i in ids}
+            # An earlier fingerprint stands only if it is the item this build
+            # read; otherwise the item is pending and the next sync refreshes it.
+            items = {}
+            for i in ids:
+                now = fingerprint(upstream["items"][i][1], upstream["membership"].get(i, []))
+                items[i] = now if earlier.get(i) == now else "pending"
         collection = json.loads((CATALOG / cid / "collection.json").read_text())
         entries[cid] = {"metadata": refreshed_digest(collection), "items": items}
     BUILT_STATE.parent.mkdir(exist_ok=True)
