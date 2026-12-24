@@ -1192,7 +1192,7 @@
         "interpolated"
       ],
       "title": "Pixel Quality Mask",
-      "description": "A mask containing information about pixel quality. One uint8 band per image band, with the same class list on every band.",
+      "description": "A mask containing information about pixel quality. One uint8 band per image band: 23 for Dragonette-001, 31 for Dragonette-002, -003 and -004. The 31 entries here give the class list, the same on every band; each item lists its own bands.",
       "bands": [
         {
           "nodata": 255,

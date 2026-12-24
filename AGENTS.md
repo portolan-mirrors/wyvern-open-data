@@ -3,7 +3,8 @@
 The git-backed Portolan catalog that mirrors Wyvern's Open Data Program STAC
 (<https://wyvern-odp.com/catalog.json>) to
 `https://data.source.coop/portolan-mirrors/wyvern-open-data/`. Read
-[README.md](README.md) first: it has the layout, the rebuild and publishing.
+[README.md](README.md) first: it has the layout, the rebuild, publishing and
+the sync.
 
 Use conventional commits. Every commit passes `roborev review <sha> --wait`
 before it is pushed.
@@ -23,6 +24,7 @@ to `tools/publish.py`.
 - `catalog/**/README.md`: `tools/build_docs.py`. Never hand-edit a README.
 - Styles: `tools/styles.py`.
 - Thumbnails: `tools/thumbnail.sh`.
+- `state/upstream.json`: `tools/sync.py`.
 
 `catalog/**/AGENTS.md` and the hand-written parts of each `collection.json`
 (title, description, providers, links other than `item`, assets,
@@ -50,7 +52,7 @@ is accepted, and the issue tracking its removal.
 
 `wyvern-data.com` rate-limits bursts with HTTP 429 and `Retry-After: 120`.
 Keep requests to it serial and slow; `tools/measure_sizes.py` shows the
-pattern. The build reads only `wyvern-odp.com`.
+pattern. The build and the sync read only `wyvern-odp.com`.
 
 ## The links back to this repository
 

@@ -24,8 +24,10 @@ collection, scene footprints as PMTiles, styles, thumbnails and docs.
 | `tools/styles.py` | Writes the MapLibre styles |
 | `tools/thumbnail.sh` | Renders the thumbnails with chiitiler and the portolan-thumbnails skill |
 | `tools/build_docs.py` | Writes every `README.md` under `catalog/` from the STAC |
+| `tools/sync.py` | Finds new or changed upstream scenes and rebuilds only those collections |
 | `tools/measure_sizes.py` | Measures upstream asset sizes with HEAD requests |
 | `tools/publish.py` | Syncs `catalog/` to the bucket. Dry run by default |
+| `state/upstream.json` | Fingerprint of every upstream item at the last sync |
 | `tests/` | The gates. `python3 tests/run_all.py` runs them all |
 
 ## Rebuild
@@ -40,6 +42,7 @@ python3 tools/styles.py
 CHIITILER=/path/to/chiitiler SKILL=/path/to/portolan-thumbnails bash tools/thumbnail.sh
 $PY tools/build.py               # restamp file:size and file:checksum
 python3 tools/build_docs.py
+$PY tools/sync.py --record       # store the upstream fingerprints
 $PY tests/run_all.py
 ```
 
@@ -50,8 +53,8 @@ JSON is not in git.
 
 ## Publishing
 
-Publishing is by script. A maintainer publishes each change after it merges
-to `main`.
+Publishing is by script. The scheduled sync publishes from CI. A maintainer
+publishes a hand-made change after it merges to `main`.
 
 From CI, `tools/publish.py --confirm` writes the real bucket
 (`write_prefix` in `catalog.publish.yaml`) with the org-wide OIDC role
@@ -72,6 +75,51 @@ env -u AWS_PROFILE \
 `tools/publish.py` uploads only files whose bytes changed and never deletes.
 It and `portolan push` do not interoperate. This repository uses only
 `tools/publish.py`.
+
+## How this mirror stays current
+
+[`.github/workflows/sync.yml`](.github/workflows/sync.yml) runs every day at
+06:23 UTC. Wyvern adds scenes to the program with no stated cadence, so a
+daily probe catches a release within a day.
+
+1. **Probe.** `tools/sync.py --dry-run` crawls Wyvern's STAC: the
+   collections, then each item JSON once, about 190 small requests to
+   wyvern-odp.com and none to the imagery host. It fingerprints every item
+   (its JSON without links, plus the Wyvern groupings it is filed under) and
+   compares the result with `state/upstream.json`. When nothing changed, the
+   run stops and publishes nothing.
+2. **Rebuild.** For each collection with an added, removed or changed scene,
+   `tools/sync.py` archives the published `items.parquet` under
+   `versions/<UTC date>.parquet` (after checking its `file:checksum`), runs
+   `tools/build.py --refresh <collection>`, checks that every year, satellite
+   and spectral range in the new scenes has a colour in the styles, renders
+   the thumbnails, regenerates the READMEs and records the new fingerprints.
+3. **Gate and publish.** The gates in `tests/run_all.py` run. The job assumes
+   the OIDC role, runs `tools/publish.py --confirm`, and runs every documented
+   query against the bucket.
+4. **Commit.** A separate job with no cloud credentials commits the changed
+   tracked files (collection JSON, READMEs, thumbnails, `state/upstream.json`)
+   to `main`.
+5. **Report.** A failed run opens one "Scheduled sync failed" issue, or
+   comments on the open one.
+
+Run it by hand from the Actions tab: `dry_run` prints what changed, and
+`force` rebuilds named collections whether or not they changed.
+
+A weekly [docs check](.github/workflows/docs-check.yml) runs every SQL block
+in the published docs against the bucket and compares the published STAC and
+docs with `main`.
+
+A scene that Wyvern stops serving is never dropped automatically: the build
+fails and the issue opens, because a missing scene can be an outage. After
+checking, a maintainer runs `tools/build.py --refresh --allow-removal` and
+`tools/sync.py --record`, then publishes.
+
+A new year of captures needs a colour in `tools/styles.py` before it can
+publish: the style check stops the sync and opens the issue instead of
+publishing a legend that lies. GitHub disables a schedule after 60 days with
+no repository activity, so a quiet upstream can let the sync lapse. Re-enable
+it from the Actions tab.
 
 ## Upstream gaps
 
