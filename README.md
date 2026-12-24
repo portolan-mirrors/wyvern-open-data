@@ -1,97 +1,87 @@
-# Portolan Catalog Template
+# Wyvern Open Data Program: Portolan catalog
 
-A starting point for a [Portolan](https://www.portolan-sdi.org/) catalog whose
-metadata lives in git. Click **Use this template**, work through
-[SETUP.md](SETUP.md), and you have a repository whose CI validates every change
-before it publishes.
+The git-backed [Portolan](https://www.portolan-sdi.org/) catalog that mirrors
+the [Wyvern Open Data Program](https://www.wyvern.space/blog/wyvern-launches-open-data-program-to-provide-unrestricted-hyperspectral-data-access):
+free hyperspectral scenes from Wyvern's Dragonette satellites under CC BY 4.0.
 
-**`catalog/` is the published catalog.** Everything in it is published.
-Everything outside it never is. That boundary is the whole publish contract,
-and `tools/publish.py` has no flag or config key that widens it.
+- Published catalog: <https://data.source.coop/portolan-mirrors/wyvern-open-data/catalog.json>
+- Human-readable page: <https://source.coop/portolan-mirrors/wyvern-open-data>
+- Data browser: <https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/wyvern-open-data/catalog.json>
+- Upstream STAC: <https://wyvern-odp.com/catalog.json>
+- Request: [portolan-data#168](https://github.com/portolan-sdi/portolan-data/issues/168)
 
-## Three kinds of file
-
-| Kind | Where | Example |
-|---|---|---|
-| Tracked and published | inside `catalog/` | STAC JSON, `README.md`, `AGENTS.md`, thumbnails, logos |
-| Tracked, never published | outside `catalog/` | `tools/`, `tests/`, `docs/`, this README, `catalog.publish.yaml` |
-| Neither | gitignored | GeoParquet, COGs, PMTiles, credentials |
-
-The data lives in object storage next to the published metadata. The
-repository references it by URL and never stores it.
+The imagery is linked in place on Wyvern's servers and never copied. The
+bucket holds STAC 1.1 item JSON, a stac-geoparquet `items.parquet` per
+collection, scene footprints as PMTiles, styles, thumbnails and docs.
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `catalog/` | The published tree, synced 1:1 to object storage |
-| `catalog.publish.yaml` | Where it publishes, and under what public URL |
-| `tools/publish.py` | The sync. Dry run by default |
-| `tools/upload_data.py` | The data upload. Dry run by default |
-| `tests/` | The gates CI runs on every pull request |
-| `docs/conformance.md` | Any validator finding this catalog accepts, and why |
-| `SETUP.md` | The checklist. Delete it when you are done |
+| `catalog/` | The published tree. Tracked: catalog and collection JSON, `AGENTS.md`, styles, thumbnails, logo. Generated and ignored: item JSON, `items.parquet`, `footprints.pmtiles`, `versions/` |
+| `tools/wyvern.py` | Reads Wyvern's STAC and turns an upstream item into a mirror item |
+| `tools/build.py` | Writes the items, the item links, extents and summaries, `items.parquet` and `footprints.pmtiles` |
+| `tools/styles.py` | Writes the MapLibre styles |
+| `tools/thumbnail.sh` | Renders the thumbnails with chiitiler and the portolan-thumbnails skill |
+| `tools/build_docs.py` | Writes every `README.md` under `catalog/` from the STAC |
+| `tools/measure_sizes.py` | Measures upstream asset sizes with HEAD requests |
+| `tools/publish.py` | Syncs `catalog/` to the bucket. Dry run by default |
+| `tests/` | The gates. `python3 tests/run_all.py` runs them all |
 
-## Publish
+## Rebuild
 
-```bash
-python3 tools/publish.py            # dry run: what would change
-python3 tools/publish.py --confirm  # upload; needs AWS credentials
-```
-
-It never deletes. Removing a file from `catalog/` does not unpublish it, so
-delete the object yourself if that is what you meant.
-
-## Upload the data
-
-The data is too large for git, so it lives outside `catalog/`.
-`tools/upload_data.py` carries it to the same bucket prefix. Set `data_dir` in
-`catalog.publish.yaml` to the directory that holds it.
+Use a Python with stac-geoparquet, shapely and duckdb (the portolan-cli tool
+environment has them), and tippecanoe on `PATH`:
 
 ```bash
-python3 tools/upload_data.py            # dry run: what would change
-python3 tools/upload_data.py --confirm  # upload; needs AWS credentials
+PY=~/.local/share/uv/tools/portolan-cli/bin/python
+$PY tools/build.py --refresh     # follow upstream, rewrite item links and extents
+python3 tools/styles.py
+CHIITILER=/path/to/chiitiler SKILL=/path/to/portolan-thumbnails bash tools/thumbnail.sh
+$PY tools/build.py               # restamp file:size and file:checksum
+python3 tools/build_docs.py
+$PY tests/run_all.py
 ```
 
-Both scripts share one set of rules. `upload_data.py` imports the sentinel
-guard, the content types, the change detection, and the upload pool from
-`publish.py`. It changes one thing, the directory it walks. Only the suffixes
-in its allow-list upload, so staged scratch files stay out of the bucket.
+Without `--refresh`, `tools/build.py` writes items only for the ids the
+tracked `collection.json` lists, so a build never changes because Wyvern added
+a scene. CI runs `tools/build.py --no-data` before the gates, because item
+JSON is not in git.
 
-## Test
+## Publishing
+
+Publishing is by script. A maintainer publishes each change after it merges
+to `main`.
+
+From CI, `tools/publish.py --confirm` writes the real bucket
+(`write_prefix` in `catalog.publish.yaml`) with the org-wide OIDC role
+`arn:aws:iam::939788573396:role/source-coop-portolan-mirrors`. No repository
+secret is involved.
+
+From a maintainer's machine, use source-coop CLI credentials through the
+gateway:
 
 ```bash
-python3 tests/run_all.py
+eval "$(source-coop creds --format env)"
+env -u AWS_PROFILE \
+  PUBLISH_WRITE_PREFIX=s3://portolan-mirrors/wyvern-open-data \
+  PUBLISH_ENDPOINT_URL=https://data.source.coop \
+  ~/.local/share/uv/tools/portolan-cli/bin/python tools/publish.py --confirm
 ```
 
-| Gate | What it checks |
-|---|---|
-| `test_setup.py` | Template placeholders are all edited, or all untouched |
-| `test_links.py` | Every relative link and asset href resolves |
-| `test_publish.py` | Nothing outside `catalog/` can be uploaded |
-| `test_upload_data.py` | Only staged files with an allowed suffix upload |
-| `test_stac_valid.py` | Valid STAC 1.1.0 and declared extensions, via `stac-node-validator` |
-| `test_conformance.py` | Portolan conformance, via `rashid` |
+`tools/publish.py` uploads only files whose bytes changed and never deletes.
+It and `portolan push` do not interoperate. This repository uses only
+`tools/publish.py`.
 
-Both validator gates fail when their tools are absent. CI installs both.
-For local runs, install them first (Node.js 22.12.0 or newer is required):
+## Upstream gaps
 
-```bash
-python -m pip install 'rashid>=0.5.2,<0.6.0'
-npm install --global stac-node-validator@2.0.0
-```
-
-## What this template does not decide
-
-How a published catalog points back at the repository that maintains it. Three
-encodings are in use across real catalogs and none is standardized, so this
-template ships none of them rather than freezing one in by default. The
-tradeoffs are in
-[portolan-spec#145](https://github.com/portolan-sdi/portolan-spec/issues/145)
-and in the
-[git-backed catalogs guidance](https://github.com/portolan-sdi/portolan-spec/blob/main/specs/best-practices/git-backed-catalogs.md).
+- Wyvern's items say `license: proprietary`. Their licence PDF grants CC BY 4.0.
+- `wyvern-data.com` ignores `Range` on the large COGs when the request carries
+  an `Origin` header, so browsers cannot read them partially.
+- `wyvern-data.com` rate-limits bursts with HTTP 429.
+- Two item assets write `roles` as a string, not a list.
 
 ## License
 
-Apache-2.0, covering the tooling in this repository. The data you catalog
-carries its own license, which belongs in `catalog/README.md`.
+The code in this repository is under the [LICENSE](LICENSE) file. The data and
+metadata from Wyvern are CC BY 4.0, © Wyvern Incorporated.

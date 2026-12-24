@@ -35,6 +35,12 @@ jobs:
           python -m pip install pyflakes
           pyflakes tools/*.py tests/*.py
 
+      # Item JSON is generated, not tracked. Rebuild it from Wyvern's STAC for
+      # the ids collection.json lists. --no-data skips items.parquet and the
+      # PMTiles, which CI_LIGHT exempts below.
+      - name: Build the items
+        run: python3 tools/build.py --no-data
+
       # CI_LIGHT exempts asset hrefs with a data suffix from the link check.
       # The checkout holds the metadata and not the bytes. Structural links
       # and every non-data asset still resolve. Leave it unset locally.

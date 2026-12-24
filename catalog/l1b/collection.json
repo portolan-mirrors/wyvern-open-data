@@ -1,0 +1,1054 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
+    "https://stac-extensions.github.io/classification/v2.0.0/schema.json"
+  ],
+  "id": "l1b",
+  "title": "Wyvern L1B top-of-atmosphere radiance scenes",
+  "description": "The few Open Data Program scenes that Wyvern also publishes at Level-1B: top-of-atmosphere radiance in W⋅sr⁻¹⋅m⁻²⋅µm⁻¹, float32, on a north-up geographic WGS84 grid of about 5 m. No atmospheric correction is applied. Each item links one Cloud Optimized GeoTIFF on Wyvern's server, its masks, a preview and the delivery ZIP, and links the same capture in the [l2a](../l2a/collection.json) collection where one exists. See [AGENTS.md](./AGENTS.md) for recipes and quirks, and the [Wyvern processing levels guide](https://guide.wyvern.space/data-product-guide/technical-specifications/processing-levels/) for the method.",
+  "license": "CC-BY-4.0",
+  "keywords": [
+    "hyperspectral",
+    "VNIR",
+    "Wyvern",
+    "Dragonette",
+    "top-of-atmosphere radiance",
+    "L1B"
+  ],
+  "providers": [
+    {
+      "name": "Wyvern Inc.",
+      "roles": [
+        "licensor",
+        "producer",
+        "processor"
+      ],
+      "url": "https://www.wyvern.space/"
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://github.com/portolan-mirrors/wyvern-open-data",
+      "email": "nissim@radiant.earth"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -118.24141777288234,
+          -38.50147448419896,
+          144.61275072610704,
+          51.74535072293263
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2025-01-24T07:35:23.470440Z",
+          "2025-12-15T19:14:29.088611Z"
+        ]
+      ]
+    }
+  },
+  "summaries": {
+    "constellation": [
+      "Dragonette"
+    ],
+    "platform": [
+      "Dragonette-001",
+      "Dragonette-002",
+      "Dragonette-003"
+    ],
+    "instruments": [
+      "VNIR Hyperspectral Imaging Sensor"
+    ],
+    "processing:level": [
+      "L1B"
+    ],
+    "processing:version": [
+      "2.1"
+    ],
+    "gsd": {
+      "minimum": 5.22,
+      "maximum": 5.26
+    },
+    "eo:cloud_cover": {
+      "minimum": 0.0,
+      "maximum": 0.43
+    },
+    "view:off_nadir": {
+      "minimum": 0.33977719768560216,
+      "maximum": 18.02043245008515
+    },
+    "view:sun_elevation": {
+      "minimum": 16.586358266636967,
+      "maximum": 52.150244507133294
+    }
+  },
+  "assets": {
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "collection-mirror"
+      ],
+      "title": "Every item as stac-geoparquet",
+      "description": "One row per scene, with every item property and asset href, for querying the whole collection with DuckDB or GeoPandas without fetching the item JSON. Rebuilt by tools/build.py from the item JSON, which stays normative.",
+      "file:size": 76349,
+      "file:checksum": "122050cfe1cfd6237da2582937a003f301ae83e7edd8afba0afdd29b52d3aab34107"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Scene footprints in the default style",
+      "description": "Scene centres and footprints over a basemap, in the default style, rendered by tools/thumbnail.sh.",
+      "file:size": 297794,
+      "file:checksum": "1220d9f406e3115a7ebfef45f183801ba2ffeb01bfbb89831647268c0b2af40ce793"
+    },
+    "style-by-satellite": {
+      "href": "./styles/by-satellite.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "Scenes by satellite",
+      "description": "Footprints and centre dots coloured by the Dragonette satellite that captured each scene.",
+      "file:size": 2105,
+      "file:checksum": "1220f3a8ccd38a87b1e714493c5ba64acf74f6de54186105d5c75fb57df105f4b4ed"
+    },
+    "style-spectral-range": {
+      "href": "./styles/spectral-range.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "Scenes by spectral range (23 or 31 bands)",
+      "description": "Standard VNIR (23 bands, Dragonette-001) against extended VNIR (31 bands, Dragonette-002 and -003).",
+      "file:size": 2002,
+      "file:checksum": "1220a0996cba1101e8f72d7a70bc802fc70ef4d74de4f3dedbee1275cac21cdfb4c6"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "license",
+      "href": "https://cdn.prod.website-files.com/69403d531a97ab3d1e6f464a/6995d427fbcb9c2b24ebb23c_Wyvern%20EULA%20Public%20Release%20License.pdf",
+      "type": "application/pdf",
+      "title": "Wyvern EULA Public Release License (grants CC BY 4.0)"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.wyvern.space/blog/wyvern-launches-open-data-program-to-provide-unrestricted-hyperspectral-data-access",
+      "type": "text/html",
+      "title": "Wyvern launches Open Data Program (Wyvern, 30 January 2025)"
+    },
+    {
+      "rel": "canonical",
+      "href": "https://wyvern-odp.com/l1b/collection.json",
+      "type": "application/json",
+      "title": "This collection in Wyvern's own STAC catalog"
+    },
+    {
+      "rel": "describedby",
+      "href": "https://guide.wyvern.space/data-product-guide/technical-specifications/processing-levels/",
+      "type": "text/html",
+      "title": "Wyvern data product guide: processing levels"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./footprints.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Scene footprints and centres (vector tiles)",
+      "pmtiles:layers": [
+        "footprints",
+        "centres"
+      ]
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250124T171659_0bb0a026_l1b/wyvern_dragonette-001_20250124T171659_0bb0a026_l1b.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-24 L1B"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250308T162124_30af6768_l1b/wyvern_dragonette-001_20250308T162124_30af6768_l1b.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-03-08 L1B"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250315T004601_b99b5935_l1b/wyvern_dragonette-001_20250315T004601_b99b5935_l1b.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-03-15 L1B"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20251215T191426_c359f003_l1b/wyvern_dragonette-002_20251215T191426_c359f003_l1b.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-12-15 L1B"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250124T073519_a462860b_l1b/wyvern_dragonette-003_20250124T073519_a462860b_l1b.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-01-24 L1B"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250319T000402_d5ebab06_l1b/wyvern_dragonette-003_20250319T000402_d5ebab06_l1b.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-03-19 L1B"
+    }
+  ],
+  "updated": "2026-12-24T17:02:12Z",
+  "item_assets": {
+    "data": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Top-of-atmosphere radiance COG (L1B)",
+      "description": "One band per wavelength: 23 bands for Dragonette-001, 31 for Dragonette-002, -003 and -004. Each item's bands list gives the centre wavelength and FWHM in micrometres."
+    },
+    "overview": {
+      "type": "image/png",
+      "roles": [
+        "overview"
+      ],
+      "title": "Overview image",
+      "description": "A full resolution, approximate true color image."
+    },
+    "thumbnail": {
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Thumbnail image",
+      "description": "A low resolution, approximate true color image."
+    },
+    "data-mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "Data Mask",
+      "description": "A mask containing clear/usable data. Four uint8 bands: clear, cloud, haze, cloud shadow; 1 = present, 0 = not present, 255 = NoData."
+    },
+    "pixel-quality-mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data-mask",
+        "interpolated"
+      ],
+      "title": "Pixel Quality Mask",
+      "description": "A mask containing information about pixel quality. One uint8 band per image band, with the same class list on every band.",
+      "bands": [
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

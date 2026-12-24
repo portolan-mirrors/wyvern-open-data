@@ -29,15 +29,15 @@ means. Review the new rules before you raise the bounds.
 
 ## Accepted deviations
 
-None.
+No error is accepted. `ACCEPTED` in `tests/test_conformance.py` is empty.
 
-<!--
-When you accept one, add a row and a section explaining it, like this:
+## Warnings left open
 
-| Rule | Where | Why accepted | Tracking |
+rashid 0.5.2 reports three warnings. None blocks the gate. Each is a choice,
+recorded here so the next maintainer can revisit it.
+
+| Rule | Where | Why it stays | What would clear it |
 |---|---|---|---|
-| PTL-VIZ-001 | all thumbnails | WebP is not yet permitted; the size saving is 4x | portolan-spec#121 |
-
-Then add the rule id to ACCEPTED in tests/test_conformance.py. Both, or
-neither.
--->
+| PTL-VIZ-007 | `l2a`, `l1b` | An overview COG of the mosaic needs pixels from every scene. The mirror copies no imagery, and `wyvern-data.com` allows about one request a minute after a burst, so reading even the coarsest overview of 163 COGs takes hours per sync. The scenes are 20 km strips scattered over the world, so a global 8-bit mosaic would be almost all nodata. The footprint PMTiles and the thumbnails carry the overview instead. | A Wyvern-hosted mosaic or georeferenced previews upstream |
+| PTL-CAT-001 | `l2a` | The 157 children are items of one dataset, not child catalogs. Splitting them into per-year collections, as Wyvern's own STAC does, would split one `items.parquet` into three and make the cross-year query the catalog exists for harder. Year, satellite and spectral range are columns in `items.parquet` and colours in the styles. | A Portolan way to group items inside one collection |
+| PTL-EXT-002 (info) | items | The eo v2.0.0, processing v1.2.0, sat v1.0.0 and view v1.0.0 schemas are not pinned by rashid's extension registry. `tests/test_stac_valid.py` validates them with stac-node-validator. | Registry pins in a later rashid |

@@ -1,0 +1,104 @@
+{
+  "version": 8,
+  "name": "Scenes by cloud cover",
+  "metadata": {
+    "description": "Wyvern's eo:cloud_cover for the scene, in percent: none, under 5, 5 to 15, 15 or more."
+  },
+  "sources": {
+    "scenes": {
+      "type": "vector",
+      "url": "pmtiles://../footprints.pmtiles",
+      "minzoom": 0,
+      "maxzoom": 12,
+      "attribution": "© Wyvern Incorporated, CC BY 4.0"
+    }
+  },
+  "layers": [
+    {
+      "id": "footprints-fill",
+      "type": "fill",
+      "source": "scenes",
+      "source-layer": "footprints",
+      "minzoom": 5,
+      "paint": {
+        "fill-color": [
+          "step",
+          [
+            "get",
+            "eo:cloud_cover"
+          ],
+          "#2166ac",
+          0.01,
+          "#92c5de",
+          5,
+          "#f4a582",
+          15,
+          "#b2182b"
+        ],
+        "fill-opacity": 0.35
+      }
+    },
+    {
+      "id": "footprints-outline",
+      "type": "line",
+      "source": "scenes",
+      "source-layer": "footprints",
+      "minzoom": 5,
+      "paint": {
+        "line-color": [
+          "step",
+          [
+            "get",
+            "eo:cloud_cover"
+          ],
+          "#2166ac",
+          0.01,
+          "#92c5de",
+          5,
+          "#f4a582",
+          15,
+          "#b2182b"
+        ],
+        "line-width": 1.5
+      }
+    },
+    {
+      "id": "centres",
+      "type": "circle",
+      "source": "scenes",
+      "source-layer": "centres",
+      "maxzoom": 7,
+      "paint": {
+        "circle-color": [
+          "step",
+          [
+            "get",
+            "eo:cloud_cover"
+          ],
+          "#2166ac",
+          0.01,
+          "#92c5de",
+          5,
+          "#f4a582",
+          15,
+          "#b2182b"
+        ],
+        "circle-radius": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          4.5,
+          6,
+          7
+        ],
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 1
+      }
+    }
+  ]
+}

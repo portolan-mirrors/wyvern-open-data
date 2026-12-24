@@ -1,0 +1,1975 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
+    "https://stac-extensions.github.io/classification/v2.0.0/schema.json"
+  ],
+  "id": "l2a",
+  "title": "Wyvern L2A surface reflectance scenes",
+  "description": "Hyperspectral scenes from Wyvern's Dragonette satellites, processed to Level-2A surface reflectance: atmospherically corrected and reprojected to UTM at 5 m pixels. Each item links one Cloud Optimized GeoTIFF on Wyvern's server with 23 bands (Dragonette-001) or 31 bands (Dragonette-002, -003 and -004) between 445 nm and 870 nm, plus a usable-data mask, a per-band pixel quality mask, a true-colour preview and the delivery ZIP. The band wavelengths are in each data asset's `bands`. Query every scene at once through [items.parquet](./items.parquet). See [AGENTS.md](./AGENTS.md) for recipes and quirks, and the [Wyvern processing levels guide](https://guide.wyvern.space/data-product-guide/technical-specifications/processing-levels/) for the method.",
+  "license": "CC-BY-4.0",
+  "keywords": [
+    "hyperspectral",
+    "VNIR",
+    "Wyvern",
+    "Dragonette",
+    "surface reflectance",
+    "L2A",
+    "atmospheric correction"
+  ],
+  "providers": [
+    {
+      "name": "Wyvern Inc.",
+      "roles": [
+        "licensor",
+        "producer",
+        "processor"
+      ],
+      "url": "https://www.wyvern.space/"
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://github.com/portolan-mirrors/wyvern-open-data",
+      "email": "nissim@radiant.earth"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -177.50892827485356,
+          -38.51349400007312,
+          151.57109104370133,
+          72.0838500832675
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2024-05-06T06:12:26.170492Z",
+          "2026-10-29T08:26:54.368430Z"
+        ]
+      ]
+    }
+  },
+  "summaries": {
+    "constellation": [
+      "Dragonette"
+    ],
+    "platform": [
+      "Dragonette-001",
+      "Dragonette-002",
+      "Dragonette-003",
+      "Dragonette-004"
+    ],
+    "instruments": [
+      "VNIR Hyperspectral Imaging Sensor"
+    ],
+    "processing:level": [
+      "L2A"
+    ],
+    "processing:version": [
+      "2.1",
+      "2.2"
+    ],
+    "gsd": {
+      "minimum": 5.22,
+      "maximum": 5.26
+    },
+    "eo:cloud_cover": {
+      "minimum": 0.0,
+      "maximum": 37.85
+    },
+    "view:off_nadir": {
+      "minimum": 0.05733975119220558,
+      "maximum": 20.586149895654156
+    },
+    "view:sun_elevation": {
+      "minimum": 16.586358266636967,
+      "maximum": 73.44003187621672
+    }
+  },
+  "assets": {
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "collection-mirror"
+      ],
+      "title": "Every item as stac-geoparquet",
+      "description": "One row per scene, with every item property and asset href, for querying the whole collection with DuckDB or GeoPandas without fetching the item JSON. Rebuilt by tools/build.py from the item JSON, which stays normative.",
+      "file:size": 373535,
+      "file:checksum": "1220795e2a4ef6d8486c9e572d6dd8036c0e291786a080c8c126537fee9b2341b8dd"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Scene footprints in the default style",
+      "description": "Scene centres and footprints over a basemap, in the default style, rendered by tools/thumbnail.sh.",
+      "file:size": 326495,
+      "file:checksum": "122092530fbd47136f215c5fc5543fc08db0a3c1d59c1f12fb6ad2db1a84bdb5597f"
+    },
+    "style-by-year": {
+      "href": "./styles/by-year.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "Scenes by year of capture",
+      "description": "Footprints and centre dots coloured by the year Wyvern captured each scene.",
+      "file:size": 1977,
+      "file:checksum": "12203d91e918d7ecae4c7c529a1f5dfd1bcf4ee03a5ec65cef316eb3e397f701f229"
+    },
+    "style-spectral-range": {
+      "href": "./styles/spectral-range.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "Scenes by spectral range (23 or 31 bands)",
+      "description": "Standard VNIR (23 bands, Dragonette-001) against extended VNIR (31 bands, Dragonette-002, -003 and -004).",
+      "file:size": 2052,
+      "file:checksum": "12205e0e5c33f9890be256e48ba3f90d7606f8f9acd35f080a31694dc05c990f9df6"
+    },
+    "style-cloud-cover": {
+      "href": "./styles/cloud-cover.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "Scenes by cloud cover",
+      "description": "Footprints and centre dots stepped by the scene's eo:cloud_cover percentage.",
+      "file:size": 2020,
+      "file:checksum": "122092dfa27956a8eaca716306e016b91b2bad4e877fc3111b39bb79b800afceead3"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "license",
+      "href": "https://cdn.prod.website-files.com/69403d531a97ab3d1e6f464a/6995d427fbcb9c2b24ebb23c_Wyvern%20EULA%20Public%20Release%20License.pdf",
+      "type": "application/pdf",
+      "title": "Wyvern EULA Public Release License (grants CC BY 4.0)"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.wyvern.space/blog/wyvern-launches-open-data-program-to-provide-unrestricted-hyperspectral-data-access",
+      "type": "text/html",
+      "title": "Wyvern launches Open Data Program (Wyvern, 30 January 2025)"
+    },
+    {
+      "rel": "canonical",
+      "href": "https://wyvern-odp.com/catalog.json",
+      "type": "application/json",
+      "title": "Wyvern's own STAC catalog, where L2A scenes sit in the year/ collections"
+    },
+    {
+      "rel": "describedby",
+      "href": "https://guide.wyvern.space/data-product-guide/technical-specifications/processing-levels/",
+      "type": "text/html",
+      "title": "Wyvern data product guide: processing levels"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./footprints.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Scene footprints and centres (vector tiles)",
+      "pmtiles:layers": [
+        "footprints",
+        "centres"
+      ]
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240506T061223_fb944bb4_l2a/wyvern_dragonette-001_20240506T061223_fb944bb4_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-05-06 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240608T144036_fa4c4f71_l2a/wyvern_dragonette-001_20240608T144036_fa4c4f71_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-06-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240612T140624_33cdda50_l2a/wyvern_dragonette-001_20240612T140624_33cdda50_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-06-12 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240614T043114_805f0bb7_l2a/wyvern_dragonette-001_20240614T043114_805f0bb7_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-06-14 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240620T145630_2d5d0eef_l2a/wyvern_dragonette-001_20240620T145630_2d5d0eef_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-06-20 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240627T081339_42e036ec_l2a/wyvern_dragonette-001_20240627T081339_42e036ec_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-06-27 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240628T062939_5fce57a3_l2a/wyvern_dragonette-001_20240628T062939_5fce57a3_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-06-28 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240709T145146_1e79473a_l2a/wyvern_dragonette-001_20240709T145146_1e79473a_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-07-09 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240723T103637_866db3d8_l2a/wyvern_dragonette-001_20240723T103637_866db3d8_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-07-23 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240726T071117_caab54db_l2a/wyvern_dragonette-001_20240726T071117_caab54db_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-07-26 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240728T084002_5e95f389_l2a/wyvern_dragonette-001_20240728T084002_5e95f389_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-07-28 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240728T163648_34a4c3b0_l2a/wyvern_dragonette-001_20240728T163648_34a4c3b0_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-07-28 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240729T083616_3a21ae60_l2a/wyvern_dragonette-001_20240729T083616_3a21ae60_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-07-29 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240802T160920_730b755e_l2a/wyvern_dragonette-001_20240802T160920_730b755e_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-08-02 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240806T172508_6b59089b_l2a/wyvern_dragonette-001_20240806T172508_6b59089b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-08-06 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240808T073501_51b92993_l2a/wyvern_dragonette-001_20240808T073501_51b92993_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-08-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240808T171453_20e65134_l2a/wyvern_dragonette-001_20240808T171453_20e65134_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-08-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240811T083914_08c61457_l2a/wyvern_dragonette-001_20240811T083914_08c61457_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-08-11 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240822T093036_4f04b4ac_l2a/wyvern_dragonette-001_20240822T093036_4f04b4ac_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-08-22 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240823T172127_4ef5c7ec_l2a/wyvern_dragonette-001_20240823T172127_4ef5c7ec_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-08-23 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240902T015820_c8ba843e_l2a/wyvern_dragonette-001_20240902T015820_c8ba843e_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-09-02 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240903T082220_abb51a12_l2a/wyvern_dragonette-001_20240903T082220_abb51a12_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-09-03 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240906T173812_001c7390_l2a/wyvern_dragonette-001_20240906T173812_001c7390_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-09-06 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240924T043743_be250f77_l2a/wyvern_dragonette-001_20240924T043743_be250f77_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-09-24 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240924T060726_6131fb18_l2a/wyvern_dragonette-001_20240924T060726_6131fb18_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-09-24 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20240930T070744_08fd7f5a_l2a/wyvern_dragonette-001_20240930T070744_08fd7f5a_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-09-30 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20241003T001114_b9b1a0b8_l2a/wyvern_dragonette-001_20241003T001114_b9b1a0b8_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-10-03 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20241024T060555_34f7a9c2_l2a/wyvern_dragonette-001_20241024T060555_34f7a9c2_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-10-24 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20241024T092200_c874e0e3_l2a/wyvern_dragonette-001_20241024T092200_c874e0e3_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-10-24 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20241026T023525_b70af681_l2a/wyvern_dragonette-001_20241026T023525_b70af681_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-10-26 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20241026T073007_1f933ec9_l2a/wyvern_dragonette-001_20241026T073007_1f933ec9_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-10-26 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20241104T173856_870d7461_l2a/wyvern_dragonette-001_20241104T173856_870d7461_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-11-04 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20241107T060700_4e89ebe5_l2a/wyvern_dragonette-001_20241107T060700_4e89ebe5_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-11-07 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20241119T093344_cecbee64_l2a/wyvern_dragonette-001_20241119T093344_cecbee64_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-11-19 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20241219T073000_833394ce_l2a/wyvern_dragonette-001_20241219T073000_833394ce_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-12-19 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20241228T140650_fea3a8c0_l2a/wyvern_dragonette-001_20241228T140650_fea3a8c0_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2024-12-28 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250101T072826_f3aa9cc0_l2a/wyvern_dragonette-001_20250101T072826_f3aa9cc0_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-01 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250101T201001_5dc97ba2_l2a/wyvern_dragonette-001_20250101T201001_5dc97ba2_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-01 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250104T070325_1e5ffd1a_l2a/wyvern_dragonette-001_20250104T070325_1e5ffd1a_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-04 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250105T145613_8a1df824_l2a/wyvern_dragonette-001_20250105T145613_8a1df824_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-05 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250111T105500_ae1ee445_l2a/wyvern_dragonette-001_20250111T105500_ae1ee445_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-11 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250112T135902_06289eed_l2a/wyvern_dragonette-001_20250112T135902_06289eed_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-12 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250119T015405_55939ef0_l2a/wyvern_dragonette-001_20250119T015405_55939ef0_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-19 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250123T172439_ec97451b_l2a/wyvern_dragonette-001_20250123T172439_ec97451b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-23 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250127T021633_c94c1fd6_l2a/wyvern_dragonette-001_20250127T021633_c94c1fd6_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-27 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250130T162706_3d7120d5_l2a/wyvern_dragonette-001_20250130T162706_3d7120d5_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-30 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250131T162350_83344eb1_l2a/wyvern_dragonette-001_20250131T162350_83344eb1_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-01-31 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250202T013329_a6b233a1_l2a/wyvern_dragonette-001_20250202T013329_a6b233a1_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-02-02 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250204T141051_d28940bb_l2a/wyvern_dragonette-001_20250204T141051_d28940bb_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-02-04 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250222T144704_a79524b0_l2a/wyvern_dragonette-001_20250222T144704_a79524b0_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-02-22 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250308T162124_30af6768_l2a/wyvern_dragonette-001_20250308T162124_30af6768_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-03-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250309T045523_26297139_l2a/wyvern_dragonette-001_20250309T045523_26297139_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-03-09 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250313T010141_8ae55be4_l2a/wyvern_dragonette-001_20250313T010141_8ae55be4_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-03-13 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250315T004601_b99b5935_l2a/wyvern_dragonette-001_20250315T004601_b99b5935_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-03-15 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250416T060855_188f082e_l2a/wyvern_dragonette-001_20250416T060855_188f082e_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-04-16 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250420T084522_4c1d33e5_l2a/wyvern_dragonette-001_20250420T084522_4c1d33e5_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-04-20 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250505T173756_c2abf19e_l2a/wyvern_dragonette-001_20250505T173756_c2abf19e_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-05-05 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250510T071923_e767bfec_l2a/wyvern_dragonette-001_20250510T071923_e767bfec_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-05-10 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250526T081429_123b53d7_l2a/wyvern_dragonette-001_20250526T081429_123b53d7_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-05-26 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250527T080402_a6cbed2e_l2a/wyvern_dragonette-001_20250527T080402_a6cbed2e_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-05-27 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250531T152604_d0db6726_l2a/wyvern_dragonette-001_20250531T152604_d0db6726_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-05-31 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250602T070511_e91048f4_l2a/wyvern_dragonette-001_20250602T070511_e91048f4_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-06-02 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250611T072015_53020c37_l2a/wyvern_dragonette-001_20250611T072015_53020c37_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-06-11 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250618T075719_d419ddee_l2a/wyvern_dragonette-001_20250618T075719_d419ddee_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-06-18 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250628T173237_57f3a3b9_l2a/wyvern_dragonette-001_20250628T173237_57f3a3b9_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-06-28 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250808T173941_5c3a119c_l2a/wyvern_dragonette-001_20250808T173941_5c3a119c_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-08-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250816T162549_1b928e0a_l2a/wyvern_dragonette-001_20250816T162549_1b928e0a_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-08-16 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250823T133327_e23d8228_l2a/wyvern_dragonette-001_20250823T133327_e23d8228_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-08-23 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250831T140046_001b0e1d_l2a/wyvern_dragonette-001_20250831T140046_001b0e1d_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-08-31 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250911T171149_93640b3b_l2a/wyvern_dragonette-001_20250911T171149_93640b3b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-09-11 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20250912T170232_38a2851c_l2a/wyvern_dragonette-001_20250912T170232_38a2851c_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2025-09-12 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-001_20260804T155117_214e1efa_l2a/wyvern_dragonette-001_20260804T155117_214e1efa_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-001 2026-08-04 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250203T005242_1eaa2a96_l2a/wyvern_dragonette-002_20250203T005242_1eaa2a96_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-02-03 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250225T004037_4788dc6b_l2a/wyvern_dragonette-002_20250225T004037_4788dc6b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-02-25 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250405T104339_4b7cc70b_l2a/wyvern_dragonette-002_20250405T104339_4b7cc70b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-04-05 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250406T022309_10a068ca_l2a/wyvern_dragonette-002_20250406T022309_10a068ca_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-04-06 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250415T125000_1a518a5b_l2a/wyvern_dragonette-002_20250415T125000_1a518a5b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-04-15 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250422T221452_2bc40137_l2a/wyvern_dragonette-002_20250422T221452_2bc40137_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-04-22 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250503T051751_81db60aa_l2a/wyvern_dragonette-002_20250503T051751_81db60aa_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-05-03 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250506T153414_1a0c84ae_l2a/wyvern_dragonette-002_20250506T153414_1a0c84ae_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-05-06 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250508T120023_a2d6c4ec_l2a/wyvern_dragonette-002_20250508T120023_a2d6c4ec_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-05-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250516T144048_5ff54763_l2a/wyvern_dragonette-002_20250516T144048_5ff54763_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-05-16 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250526T200831_1e1ce2d7_l2a/wyvern_dragonette-002_20250526T200831_1e1ce2d7_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-05-26 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250602T184135_237b566c_l2a/wyvern_dragonette-002_20250602T184135_237b566c_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-06-02 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250728T231028_6da86460_l2a/wyvern_dragonette-002_20250728T231028_6da86460_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-07-28 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250908T201430_5e212c03_l2a/wyvern_dragonette-002_20250908T201430_5e212c03_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-09-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20250911T223357_58665963_l2a/wyvern_dragonette-002_20250911T223357_58665963_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-09-11 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20251007T092428_2a5d3295_l2a/wyvern_dragonette-002_20251007T092428_2a5d3295_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-10-07 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20251215T191426_c359f003_l2a/wyvern_dragonette-002_20251215T191426_c359f003_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2025-12-15 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20260806T232303_9c55bb9c_l2a/wyvern_dragonette-002_20260806T232303_9c55bb9c_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2026-08-06 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-002_20260908T143544_5f807060_l2a/wyvern_dragonette-002_20260908T143544_5f807060_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-002 2026-09-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20241123T095625_de5b2944_l2a/wyvern_dragonette-003_20241123T095625_de5b2944_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2024-11-23 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20241128T091411_7fb62e8b_l2a/wyvern_dragonette-003_20241128T091411_7fb62e8b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2024-11-28 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20241215T172954_1e002956_l2a/wyvern_dragonette-003_20241215T172954_1e002956_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2024-12-15 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20241222T083139_c8c3b69f_l2a/wyvern_dragonette-003_20241222T083139_c8c3b69f_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2024-12-22 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20241224T002812_069c301b_l2a/wyvern_dragonette-003_20241224T002812_069c301b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2024-12-24 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20241229T103412_4fb7ca06_l2a/wyvern_dragonette-003_20241229T103412_4fb7ca06_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2024-12-29 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20241229T165203_12324bcb_l2a/wyvern_dragonette-003_20241229T165203_12324bcb_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2024-12-29 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250124T073519_a462860b_l2a/wyvern_dragonette-003_20250124T073519_a462860b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-01-24 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250128T005455_e8a5c3ba_l2a/wyvern_dragonette-003_20250128T005455_e8a5c3ba_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-01-28 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250307T094754_3310b89d_l2a/wyvern_dragonette-003_20250307T094754_3310b89d_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-03-07 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250319T000402_d5ebab06_l2a/wyvern_dragonette-003_20250319T000402_d5ebab06_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-03-19 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250325T143810_46f80fd2_l2a/wyvern_dragonette-003_20250325T143810_46f80fd2_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-03-25 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250327T154740_8e6a3172_l2a/wyvern_dragonette-003_20250327T154740_8e6a3172_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-03-27 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250407T072537_6e759fee_l2a/wyvern_dragonette-003_20250407T072537_6e759fee_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-04-07 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250507T142854_a72f268f_l2a/wyvern_dragonette-003_20250507T142854_a72f268f_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-05-07 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250508T203730_3cb1306b_l2a/wyvern_dragonette-003_20250508T203730_3cb1306b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-05-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250519T005740_a535998d_l2a/wyvern_dragonette-003_20250519T005740_a535998d_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-05-19 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250519T182620_695bb15e_l2a/wyvern_dragonette-003_20250519T182620_695bb15e_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-05-19 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250526T184011_d0a7cf4f_l2a/wyvern_dragonette-003_20250526T184011_d0a7cf4f_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-05-26 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250531T173810_56fca26e_l2a/wyvern_dragonette-003_20250531T173810_56fca26e_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-05-31 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250608T174426_4fb9f74b_l2a/wyvern_dragonette-003_20250608T174426_4fb9f74b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-06-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250613T182153_82233d22_l2a/wyvern_dragonette-003_20250613T182153_82233d22_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-06-13 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250622T181159_470d115d_l2a/wyvern_dragonette-003_20250622T181159_470d115d_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-06-22 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250626T062232_d1b19d1b_l2a/wyvern_dragonette-003_20250626T062232_d1b19d1b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-06-26 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250704T172143_e6c7d015_l2a/wyvern_dragonette-003_20250704T172143_e6c7d015_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-07-04 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250816T182627_2075d264_l2a/wyvern_dragonette-003_20250816T182627_2075d264_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-08-16 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250821T172607_31e9a79d_l2a/wyvern_dragonette-003_20250821T172607_31e9a79d_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-08-21 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250829T044125_6ecc9f76_l2a/wyvern_dragonette-003_20250829T044125_6ecc9f76_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-08-29 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250912T143415_6ead8ea3_l2a/wyvern_dragonette-003_20250912T143415_6ead8ea3_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-09-12 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250915T153318_50a972da_l2a/wyvern_dragonette-003_20250915T153318_50a972da_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-09-15 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20250916T152113_a58ffa8f_l2a/wyvern_dragonette-003_20250916T152113_a58ffa8f_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-09-16 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20251002T165026_1cb86b75_l2a/wyvern_dragonette-003_20251002T165026_1cb86b75_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-10-02 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20251009T152515_f8b2a8a9_l2a/wyvern_dragonette-003_20251009T152515_f8b2a8a9_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2025-10-09 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20260104T142819_394db198_l2a/wyvern_dragonette-003_20260104T142819_394db198_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2026-01-04 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20260711T080740_3048381a_l2a/wyvern_dragonette-003_20260711T080740_3048381a_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2026-07-11 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-003_20260802T135047_0780a49b_l2a/wyvern_dragonette-003_20260802T135047_0780a49b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-003 2026-08-02 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20250815T151011_2978a1c7_l2a/wyvern_dragonette-004_20250815T151011_2978a1c7_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-08-15 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20250912T151611_2d486d7e_l2a/wyvern_dragonette-004_20250912T151611_2d486d7e_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-09-12 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20250915T163141_f732bec5_l2a/wyvern_dragonette-004_20250915T163141_f732bec5_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-09-15 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20250920T075526_16fe587f_l2a/wyvern_dragonette-004_20250920T075526_16fe587f_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-09-20 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20250921T012755_721d89fa_l2a/wyvern_dragonette-004_20250921T012755_721d89fa_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-09-21 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20250923T151840_7952408b_l2a/wyvern_dragonette-004_20250923T151840_7952408b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-09-23 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20250923T153600_c87b879b_l2a/wyvern_dragonette-004_20250923T153600_c87b879b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-09-23 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20250927T145218_edb4d3af_l2a/wyvern_dragonette-004_20250927T145218_edb4d3af_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-09-27 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251001T015343_5d7213b9_l2a/wyvern_dragonette-004_20251001T015343_5d7213b9_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-10-01 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251003T075951_7d847a0b_l2a/wyvern_dragonette-004_20251003T075951_7d847a0b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-10-03 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251004T091538_c9eee5a0_l2a/wyvern_dragonette-004_20251004T091538_c9eee5a0_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-10-04 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251005T172442_932fa466_l2a/wyvern_dragonette-004_20251005T172442_932fa466_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-10-05 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251006T090323_6a28f151_l2a/wyvern_dragonette-004_20251006T090323_6a28f151_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-10-06 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251006T091822_ae19c55c_l2a/wyvern_dragonette-004_20251006T091822_ae19c55c_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-10-06 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251007T042514_a8238bab_l2a/wyvern_dragonette-004_20251007T042514_a8238bab_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-10-07 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251202T050743_eed96453_l2a/wyvern_dragonette-004_20251202T050743_eed96453_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-12-02 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251202T174828_c8461537_l2a/wyvern_dragonette-004_20251202T174828_c8461537_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-12-02 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251204T075806_f031d1c2_l2a/wyvern_dragonette-004_20251204T075806_f031d1c2_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-12-04 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251226T080216_d29e1477_l2a/wyvern_dragonette-004_20251226T080216_d29e1477_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-12-26 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20251230T152642_39001956_l2a/wyvern_dragonette-004_20251230T152642_39001956_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2025-12-30 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20260106T080131_51f9b92b_l2a/wyvern_dragonette-004_20260106T080131_51f9b92b_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2026-01-06 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20260315T084949_6c4b4a57_l2a/wyvern_dragonette-004_20260315T084949_6c4b4a57_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2026-03-15 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20260418T143252_91575bb3_l2a/wyvern_dragonette-004_20260418T143252_91575bb3_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2026-04-18 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20260508T142300_832c4f52_l2a/wyvern_dragonette-004_20260508T142300_832c4f52_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2026-05-08 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20260815T070806_cd9d161a_l2a/wyvern_dragonette-004_20260815T070806_cd9d161a_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2026-08-15 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20260816T065919_be1d870f_l2a/wyvern_dragonette-004_20260816T065919_be1d870f_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2026-08-16 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20260905T085945_f1775c0d_l2a/wyvern_dragonette-004_20260905T085945_f1775c0d_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2026-09-05 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20260909T082231_e090924f_l2a/wyvern_dragonette-004_20260909T082231_e090924f_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2026-09-09 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20260920T082915_5e5390da_l2a/wyvern_dragonette-004_20260920T082915_5e5390da_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2026-09-20 L2A"
+    },
+    {
+      "rel": "item",
+      "href": "./wyvern_dragonette-004_20261029T082652_78e51219_l2a/wyvern_dragonette-004_20261029T082652_78e51219_l2a.json",
+      "type": "application/geo+json",
+      "title": "Dragonette-004 2026-10-29 L2A"
+    }
+  ],
+  "updated": "2026-12-24T17:02:12Z",
+  "item_assets": {
+    "data": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data",
+        "surface-reflectance"
+      ],
+      "title": "Surface reflectance COG (L2A)",
+      "description": "One band per wavelength: 23 bands for Dragonette-001, 31 for Dragonette-002, -003 and -004. Each item's bands list gives the centre wavelength and FWHM in micrometres."
+    },
+    "overview": {
+      "type": "image/png",
+      "roles": [
+        "overview"
+      ],
+      "title": "Overview image",
+      "description": "A full resolution, approximate true color image."
+    },
+    "thumbnail": {
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Thumbnail image",
+      "description": "A low resolution, approximate true color image."
+    },
+    "data-mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "Data Mask",
+      "description": "A mask containing clear/usable data. Four uint8 bands: clear, cloud, haze, cloud shadow; 1 = present, 0 = not present, 255 = NoData."
+    },
+    "pixel-quality-mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data-mask",
+        "interpolated"
+      ],
+      "title": "Pixel Quality Mask",
+      "description": "A mask containing information about pixel quality. One uint8 band per image band, with the same class list on every band.",
+      "bands": [
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        },
+        {
+          "nodata": 255,
+          "data_type": "uint8",
+          "classification:classes": [
+            {
+              "value": 0,
+              "name": "no-pixel-quality-condition",
+              "title": "No pixel quality condition",
+              "description": "The pixel has no documented quality condition in this band"
+            },
+            {
+              "value": 1,
+              "name": "interpolated",
+              "title": "Interpolated",
+              "description": "The pixel value has been estimated from nearby measurements in this band"
+            },
+            {
+              "value": 255,
+              "name": "nodata",
+              "title": "Nodata",
+              "description": "The pixel is NoData in this band",
+              "nodata": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
