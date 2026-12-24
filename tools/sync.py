@@ -253,9 +253,11 @@ def main() -> int:
 
     if args.record:
         # The state of what the last build wrote, not of upstream now.
-        if not build.BUILT_STATE.exists():
-            sys.exit("error  run tools/build.py first; it records what it built")
-        write_state(json.loads(build.BUILT_STATE.read_text()))
+        built = build.read_built_state()
+        if set(built) != set(COLLECTIONS):
+            sys.exit("error  run tools/build.py first; it records what it built, and "
+                     "the record is void once collection.json changes")
+        write_state(built)
         return 0
 
     upstream = wyvern.crawl()

@@ -236,30 +236,56 @@ def fingerprint(doc: dict, membership: list) -> str:
     return hashlib.sha256(blob).hexdigest()
 
 
+def refreshed_digest(collection: dict) -> str:
+    """Digest of the parts of collection.json a refresh writes."""
+    import hashlib
+
+    owned = {
+        "extent": collection.get("extent"),
+        "summaries": collection.get("summaries"),
+        "items": [l["href"] for l in collection["links"] if l["rel"] == "item"],
+    }
+    return hashlib.sha256(json.dumps(owned, sort_keys=True).encode()).hexdigest()
+
+
+def read_built_state() -> dict[str, dict[str, str]]:
+    """Item fingerprints of the last build, per collection, for collections
+    whose refreshed metadata is still what that build wrote."""
+    if not BUILT_STATE.exists():
+        return {}
+    out = {}
+    for cid, entry in json.loads(BUILT_STATE.read_text()).items():
+        collection = json.loads((CATALOG / cid / "collection.json").read_text())
+        if entry.get("metadata") == refreshed_digest(collection):
+            out[cid] = entry["items"]
+    return out
+
+
 def write_built_state(upstream: dict, selected: dict[str, list[str]], refresh: set[str]) -> None:
     """Fingerprints of exactly the upstream items this build wrote.
 
     tools/sync.py --record takes the state from here, so it can only record
-    what the catalog holds, even if upstream changed since the build.
+    what the catalog holds, even if upstream changed since the build. A
+    collection whose metadata (summaries, extent) was not refreshed keeps
+    earlier fingerprints, so an upstream edit there stays pending: those of
+    the previous build if its refreshed metadata is still in collection.json
+    (a restamp after a refresh), else those of the last recorded sync.
     """
-    # A collection whose metadata (summaries, extent) was not refreshed keeps
-    # its recorded fingerprints, so an upstream edit there stays pending.
-    # The previous build's record comes first, so a restamp after a refresh
-    # keeps that refresh's fingerprints; then the last recorded sync.
-    previous: dict = {}
-    for source in (ROOT / "state" / "upstream.json", BUILT_STATE):
-        if source.exists():
-            for cid, fps in json.loads(source.read_text()).items():
-                previous.setdefault(cid, {}).update(fps)
-    state = {}
+    recorded_path = ROOT / "state" / "upstream.json"
+    recorded = json.loads(recorded_path.read_text()) if recorded_path.exists() else {}
+    built = read_built_state()
+    entries = {}
     for cid, ids in selected.items():
         if cid in refresh:
-            state[cid] = {i: fingerprint(upstream["items"][i][1], upstream["membership"].get(i, []))
-                          for i in ids}
+            items = {i: fingerprint(upstream["items"][i][1], upstream["membership"].get(i, []))
+                     for i in ids}
         else:
-            state[cid] = {i: previous.get(cid, {}).get(i, "unrecorded") for i in ids}
+            earlier = built.get(cid) or recorded.get(cid, {})
+            items = {i: earlier.get(i, "unrecorded") for i in ids}
+        collection = json.loads((CATALOG / cid / "collection.json").read_text())
+        entries[cid] = {"metadata": refreshed_digest(collection), "items": items}
     BUILT_STATE.parent.mkdir(exist_ok=True)
-    BUILT_STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
+    BUILT_STATE.write_text(json.dumps(entries, indent=1, sort_keys=True) + "\n")
 
 
 def main() -> int:
