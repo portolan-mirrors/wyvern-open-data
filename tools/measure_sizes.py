@@ -77,12 +77,18 @@ def main() -> int:
     # CSV and from the checkpoint a run in progress appends to, and the CSV
     # is replaced only once the new one is complete.
     checkpoint = args.out.with_suffix(args.out.suffix + ".partial")
-    done = {}
+    # done: measured (200 with a Content-Length, zero included); seen: the
+    # latest answer for every href tried, failures included, so the CSV keeps
+    # a 404 or an exhausted 429 apart from an asset never tried.
+    done: dict[str, dict] = {}
+    seen: dict[str, dict] = {}
     for source in (args.out, checkpoint):
         if source.exists():
             with source.open() as handle:
                 for row in csv.DictReader(handle):
-                    if row["status"] == "200" and row["content_length"]:
+                    if row["status"]:
+                        seen[row["href"]] = row
+                    if row["status"] == "200" and row["content_length"] != "":
                         done[row["href"]] = row
 
     header = ["item", "asset", "href", "status", "content_length", "file_size"]
@@ -97,15 +103,17 @@ def main() -> int:
             status, length = head(href, args.pause)
             writer.writerow([item_id, key, href, status, length, declared])
             handle.flush()
-            if status == 200 and length:
-                done[href] = {"status": "200", "content_length": str(length)}
+            observed = {"status": str(status), "content_length": "" if length is None else str(length)}
+            seen[href] = observed
+            if status == 200 and length is not None:
+                done[href] = observed
             if count % 50 == 0:
                 print(f"{count}/{len(rows)}", file=sys.stderr, flush=True)
             time.sleep(args.pause)
 
     table = []
     for item_id, key, href, declared in rows:
-        prior = done.get(href, {})
+        prior = done.get(href) or seen.get(href, {})
         table.append({
             "item": item_id, "asset": key, "href": href,
             "status": prior.get("status", ""),
@@ -122,7 +130,7 @@ def main() -> int:
 
     if args.only:
         table = [r for r in table if r["asset"] == args.only]
-    ok = [r for r in table if r["status"] == "200" and r["content_length"]]
+    ok = [r for r in table if r["status"] == "200" and r["content_length"] != ""]
     total = sum(int(r["content_length"]) for r in ok)
     mismatch = [
         r for r in ok if r["file_size"] and int(r["file_size"]) != int(r["content_length"])

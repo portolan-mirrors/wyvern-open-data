@@ -269,6 +269,9 @@ def main() -> int:
                   "rerun with --refresh --allow-removal to drop them")
             status = 1
         if coll_id in refresh:
+            if not upstream_ids:
+                print(f"error  {coll_id}: upstream lists no {level} scenes; refusing to empty it")
+                status = 1
             selected[coll_id] = upstream_ids
         else:
             selected[coll_id] = listed

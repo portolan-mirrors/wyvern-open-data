@@ -193,11 +193,20 @@ def collect_uploads(config: dict[str, str], root: Path = ROOT) -> list[Upload]:
     return uploads
 
 
-def missing_targets(base: Path) -> list[str]:
-    """Relative link and asset hrefs of the STAC under base that resolve to nothing."""
-    import json
+def missing_targets(base: Path, public_base: str = "") -> list[str]:
+    """Relative hrefs of the STAC under base that would not resolve once published.
 
-    missing = []
+    A target must be a publishable file inside base: collect_uploads skips
+    dotfiles and never leaves base. A collection asset with file:checksum
+    must match it, so a stale generated index cannot publish beside new
+    metadata. An asset with the archive role is an immutable earlier version
+    that lives only in the bucket; it must answer at public_base instead.
+    """
+    import json
+    import urllib.request
+
+    root = base.resolve()
+    problems = []
     for path in sorted(base.rglob("*.json")):
         rel = path.relative_to(base)
         if any(part.startswith(".") for part in rel.parts) or "styles" in rel.parts:
@@ -208,14 +217,37 @@ def missing_targets(base: Path) -> list[str]:
             continue
         if not isinstance(doc, dict) or doc.get("type") not in {"Catalog", "Collection", "Feature"}:
             continue
-        hrefs = [link.get("href", "") for link in doc.get("links", [])]
-        hrefs += [asset.get("href", "") for asset in (doc.get("assets") or {}).values()]
-        for href in hrefs:
+        targets = [(link.get("href", ""), None) for link in doc.get("links", [])]
+        targets += [(a.get("href", ""), a) for a in (doc.get("assets") or {}).values()]
+        for href, asset in targets:
             if not href or "://" in href or href.startswith(("#", "mailto:")):
                 continue
-            if not (path.parent / href).resolve().exists():
-                missing.append(f"{rel}: {href}")
-    return missing
+            target = (path.parent / href).resolve()
+            where = f"{rel}: {href}"
+            if not target.is_relative_to(root):
+                problems.append(f"{where} (outside {base.name}/)")
+                continue
+            target_rel = target.relative_to(root)
+            if asset is not None and "archive" in asset.get("roles", []) and not target.exists():
+                url = f"{public_base.rstrip('/')}/{target_rel.as_posix()}"
+                try:
+                    request = urllib.request.Request(url, method="HEAD")
+                    with urllib.request.urlopen(request, timeout=60) as response:
+                        size = int(response.headers.get("Content-Length") or -1)
+                    if asset.get("file:size") not in (None, size):
+                        problems.append(f"{where} (published archive has {size} bytes)")
+                except Exception as exc:  # noqa: BLE001 - any failure blocks
+                    problems.append(f"{where} (archive not published: {exc})")
+                continue
+            if not target.is_file() or not is_publishable(target_rel):
+                problems.append(f"{where} (missing or not publishable)")
+                continue
+            expected = asset.get("file:checksum") if asset is not None else None
+            if expected and expected.startswith("1220"):
+                actual = "1220" + hashlib.sha256(target.read_bytes()).hexdigest()
+                if actual != expected:
+                    problems.append(f"{where} (file:checksum does not match; rebuild)")
+    return problems
 
 
 def md5(path: Path) -> str:
@@ -452,12 +484,12 @@ def main() -> int:
         return 1
 
     bucket, prefix = split_s3_uri(config["write_prefix"])
-    missing = missing_targets(ROOT / config["publish_dir"])
+    missing = missing_targets(ROOT / config["publish_dir"], config["public_base"])
     if missing:
         # Item JSON, items.parquet and footprints.pmtiles are generated and
         # ignored by git, so a fresh checkout lacks them. Publishing its
         # metadata would point readers at objects that are not there.
-        print("refusing to publish: these local targets are missing "
+        print("refusing to publish: these targets would not resolve "
               "(run tools/build.py first):", file=sys.stderr)
         for line in missing[:20]:
             print(f"  {line}", file=sys.stderr)
