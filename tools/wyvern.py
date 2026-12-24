@@ -162,6 +162,31 @@ def crawl(workers: int = 4) -> dict:
     }
 
 
+def save_snapshot(upstream: dict, path) -> None:
+    """Write one crawl to disk, so every later step reads the same upstream."""
+    import pathlib
+
+    body = {
+        "root": upstream["root"],
+        "collections": upstream["collections"],
+        "items": {k: list(v) for k, v in upstream["items"].items()},
+        "membership": {k: [list(m) for m in v] for k, v in upstream["membership"].items()},
+    }
+    pathlib.Path(path).write_text(json.dumps(body))
+
+
+def load_snapshot(path) -> dict:
+    import pathlib
+
+    body = json.loads(pathlib.Path(path).read_text())
+    return {
+        "root": body["root"],
+        "collections": body["collections"],
+        "items": {k: tuple(v) for k, v in body["items"].items()},
+        "membership": {k: [tuple(m) for m in v] for k, v in body["membership"].items()},
+    }
+
+
 def class_title(name: str) -> str:
     """'no-pixel-quality-condition' -> 'No pixel quality condition'."""
     return name.replace("-", " ").replace("_", " ").capitalize()

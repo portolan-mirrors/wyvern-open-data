@@ -230,12 +230,16 @@ def main() -> int:
     )
     parser.add_argument("--no-data", action="store_true")
     parser.add_argument(
+        "--snapshot", metavar="PATH",
+        help="read upstream from a crawl saved by tools/sync.py instead of the network",
+    )
+    parser.add_argument(
         "--allow-removal", action="store_true",
         help="with --refresh: drop listed scenes that upstream no longer serves",
     )
     args = parser.parse_args()
 
-    upstream = wyvern.crawl()
+    upstream = wyvern.load_snapshot(args.snapshot) if args.snapshot else wyvern.crawl()
     by_level: dict[str, dict[str, tuple[str, dict]]] = {lvl: {} for lvl in COLLECTIONS.values()}
     for item_id, (url, doc) in upstream["items"].items():
         level = doc["properties"].get("processing:level")

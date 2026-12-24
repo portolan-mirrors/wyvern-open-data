@@ -19,6 +19,7 @@ TESTS = [
     "test_stac_valid.py",
     "test_conformance.py",
     "test_queries.py",
+    "test_sync_tool.py",
     "test_sync.py",        # skips unless QUERY_REMOTE=1
 ]
 

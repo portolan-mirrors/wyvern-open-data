@@ -6,7 +6,8 @@
     python3 tools/sync.py --publish      # ... then run the gates and publish
     python3 tools/sync.py --force l2a    # rebuild l2a even if nothing changed
     python3 tools/sync.py --record       # after a manual tools/build.py --refresh:
-                                         # store the fingerprints, change nothing else
+                                         # store the fingerprints if the catalog
+                                         # holds exactly upstream's items
 
 The scheduled workflow .github/workflows/sync.yml runs this daily. No agent
 takes part.
@@ -20,23 +21,31 @@ fingerprints of the last sync. A collection is changed when an item was
 added, removed, or has a new fingerprint. When nothing changed, the run
 writes nothing and publishes nothing.
 
-For each changed collection the run:
+Every step reads one crawl, saved as a snapshot, so the fingerprints, the
+build, the style check and the recorded state all describe the same upstream.
+When something changed the run:
 
-1. archives the published items.parquet as
-   ``<collection>/versions/<UTC date>.parquet`` after checking it against the
-   ``file:checksum`` in collection.json, and adds it as a ``version-<date>``
-   asset with the ``archive`` role. A version object is never overwritten.
-2. runs ``tools/build.py --refresh <collection>``: item JSON, item links,
-   extent, summaries, ``updated``, items.parquet, footprints.pmtiles.
-3. checks that every value the styles colour (year, satellite, spectral
-   range) is a branch of each style's expression, so no legend lies.
-4. re-renders the thumbnails when CHIITILER and SKILL are set, then
-   regenerates the READMEs.
-5. writes the new fingerprints to ``state/upstream.json``.
+1. fetches each collection's published items.parquet and checks it against
+   the ``file:checksum`` in collection.json (a mismatch means something
+   outside this repository wrote to the bucket, and the run stops);
+2. runs ``tools/build.py --refresh <changed> --snapshot``. Both indexes are
+   rebuilt, because a new capture can add a related link to the other level;
+3. archives each outgoing index whose bytes changed as
+   ``<collection>/versions/<UTC date>.parquet``, a ``version-<date>`` asset
+   with the ``archive`` role. A version object is never overwritten;
+4. checks that every value the styles colour (year, satellite, spectral
+   range) is a branch of each style's expression, so no legend lies;
+5. re-renders the thumbnails when CHIITILER and SKILL are set, restamps
+   them, and regenerates the READMEs;
+6. checks that every collection.json lists exactly the snapshot's items,
+   then writes the new fingerprints to ``state/upstream.json``.
 
-With --publish it then runs tests/run_all.py and tools/publish.py --confirm,
-which uploads only the files whose bytes changed. The workflow commits the
-changed tracked files in a separate job.
+With --publish (a maintainer's run) the state is written only after the gates
+pass, the archives upload, and the rest uploads. The workflow does the same in
+separate steps and commits the tracked files in a credential-free job.
+
+A scene Wyvern stops serving fails the build. After checking it is a real
+withdrawal, run ``tools/sync.py --allow-removal --publish``.
 """
 from __future__ import annotations
 
@@ -47,6 +56,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -98,14 +108,33 @@ def run(*args: str) -> None:
     subprocess.run(args, cwd=ROOT, check=True)
 
 
-def archive_index(cid: str, label: str) -> None:
-    """Keep the outgoing items.parquet as an archived version."""
+def fetch_published_index(cid: str, dest: Path) -> bool:
+    """Download the published items.parquet, verified. False if none is published."""
+    collection = json.loads((CATALOG / cid / "collection.json").read_text())
+    expected = collection["assets"].get("items", {}).get("file:checksum")
+    try:
+        with urllib.request.urlopen(f"{PUBLIC}/{cid}/items.parquet", timeout=120) as response:
+            dest.write_bytes(response.read())
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            raise
+        print(f"note   {cid}: no items.parquet is published yet; nothing to archive")
+        return False
+    if expected and multihash(dest) != expected:
+        sys.exit(
+            f"error  {cid}: the published items.parquet does not match collection.json's "
+            "file:checksum. Something outside this repository wrote to the bucket; stop."
+        )
+    return True
+
+
+def archive_index(cid: str, label: str, outgoing: Path) -> None:
+    """Keep the outgoing index as an archived version, if the new one differs."""
     path = CATALOG / cid / "collection.json"
     collection = json.loads(path.read_text())
-    current = collection["assets"].get("items", {})
-    expected = current.get("file:checksum")
-    if not expected:
-        print(f"note   {cid}: no published index recorded yet; nothing to archive")
+    old = multihash(outgoing)
+    if collection["assets"]["items"].get("file:checksum") == old:
+        print(f"same   {cid}: index unchanged; nothing to archive")
         return
     key = f"version-{label}"
     if key in collection["assets"]:
@@ -113,20 +142,7 @@ def archive_index(cid: str, label: str) -> None:
         return
     target = CATALOG / cid / "versions" / f"{label}.parquet"
     target.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        with urllib.request.urlopen(f"{PUBLIC}/{cid}/items.parquet", timeout=120) as response:
-            target.write_bytes(response.read())
-    except urllib.error.HTTPError as exc:
-        if exc.code != 404:
-            raise
-        print(f"note   {cid}: no items.parquet is published yet; nothing to archive")
-        return
-    if multihash(target) != expected:
-        target.unlink()
-        sys.exit(
-            f"error  {cid}: the published items.parquet does not match collection.json's "
-            "file:checksum. Something outside this repository wrote to the bucket; stop."
-        )
+    target.write_bytes(outgoing.read_bytes())
     collection["assets"][key] = {
         "href": f"./versions/{label}.parquet",
         "type": "application/vnd.apache.parquet",
@@ -134,10 +150,34 @@ def archive_index(cid: str, label: str) -> None:
         "title": f"Item index as published before the {label} sync",
         "description": "The items.parquet this collection published before the sync of this date. Never rewritten.",
         "file:size": target.stat().st_size,
-        "file:checksum": expected,
+        "file:checksum": old,
     }
     path.write_text(json.dumps(collection, indent=2, ensure_ascii=False) + "\n")
     print(f"ok     {cid}: archived the previous index as {target.relative_to(ROOT)}")
+
+
+def unbuilt(state: dict[str, dict[str, str]]) -> list[str]:
+    """Collections whose collection.json does not list exactly the state's items."""
+    problems = []
+    for cid in COLLECTIONS:
+        collection = json.loads((CATALOG / cid / "collection.json").read_text())
+        listed = {Path(l["href"]).stem for l in collection["links"] if l["rel"] == "item"}
+        want = set(state.get(cid, {}))
+        if listed != want:
+            problems.append(f"{cid}: collection.json lists {len(listed)} items, upstream "
+                            f"{len(want)}; differ: {sorted(listed ^ want)[:5]}")
+    return problems
+
+
+def write_state(state: dict) -> None:
+    problems = unbuilt(state)
+    if problems:
+        sys.exit("error  refusing to record a state the catalog does not hold:\n  "
+                 + "\n  ".join(problems))
+    STATE.parent.mkdir(exist_ok=True)
+    STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
+    print(f"ok     recorded {sum(len(v) for v in state.values())} fingerprints in "
+          f"{STATE.relative_to(ROOT)}")
 
 
 def check_styles(cid: str) -> list[str]:
@@ -174,14 +214,20 @@ def main() -> int:
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--force", nargs="*", metavar="COLLECTION", default=None)
     parser.add_argument("--record", action="store_true")
+    parser.add_argument("--allow-removal", action="store_true",
+                        help="drop scenes upstream stopped serving (check first)")
+    parser.add_argument("--state-out", metavar="PATH",
+                        help="write the new state here instead of state/upstream.json "
+                             "(the workflow moves it into place after publishing)")
     args = parser.parse_args()
 
+    work = Path(tempfile.mkdtemp(prefix="wyvern-sync-"))
+    snapshot = work / "upstream.json"
     upstream = wyvern.crawl()
+    wyvern.save_snapshot(upstream, snapshot)
     new_state = current_state(upstream)
     if args.record:
-        STATE.parent.mkdir(exist_ok=True)
-        STATE.write_text(json.dumps(new_state, indent=1, sort_keys=True) + "\n")
-        print(f"recorded {sum(len(v) for v in new_state.values())} fingerprints in {STATE.relative_to(ROOT)}")
+        write_state(new_state)
         return 0
     old_state = json.loads(STATE.read_text()) if STATE.exists() else {}
     changes = diff(old_state, new_state)
@@ -208,11 +254,20 @@ def main() -> int:
 
     label = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
     due = sorted(changes)
-    for cid in due:
-        archive_index(cid, label)
-    run(PYTHON, "tools/build.py", "--refresh", *due)
+    outgoing = {}
+    for cid in COLLECTIONS:
+        dest = work / f"{cid}.parquet"
+        if fetch_published_index(cid, dest):
+            outgoing[cid] = dest
 
-    problems = [p for cid in due for p in check_styles(cid)]
+    build = [PYTHON, "tools/build.py", "--refresh", *due, "--snapshot", str(snapshot)]
+    if args.allow_removal:
+        build.append("--allow-removal")
+    run(*build)
+    for cid, path in outgoing.items():
+        archive_index(cid, label, path)
+
+    problems = [p for cid in COLLECTIONS for p in check_styles(cid)]
     if problems:
         print("\n".join(f"error  {p}" for p in problems))
         print("Fix tools/styles.py against the new scenes, then rerun. Nothing was published.")
@@ -220,23 +275,34 @@ def main() -> int:
 
     if os.environ.get("CHIITILER") and os.environ.get("SKILL"):
         run("bash", "tools/thumbnail.sh", *due)
-        # Restamp file:size and file:checksum on the new thumbnails.
-        run(PYTHON, "tools/build.py", "--refresh", *due)
+        # Restamp file:size and file:checksum on the new thumbnails, from the
+        # same snapshot, with no new crawl.
+        run(*build)
     else:
         print("note   CHIITILER or SKILL unset: thumbnails keep their previous image")
     run(PYTHON, "tools/build_docs.py")
 
-    STATE.parent.mkdir(exist_ok=True)
-    STATE.write_text(json.dumps(new_state, indent=1, sort_keys=True) + "\n")
+    if not args.publish:
+        if args.state_out:
+            problems = unbuilt(new_state)
+            if problems:
+                sys.exit("error  " + "\n  ".join(problems))
+            Path(args.state_out).write_text(json.dumps(new_state, indent=1, sort_keys=True) + "\n")
+            print(f"ok     new state in {args.state_out}; not yet recorded")
+        else:
+            write_state(new_state)
+        return 0
 
-    if args.publish:
-        run(PYTHON, "tests/run_all.py")
-        run(PYTHON, "tools/publish.py", "--confirm")
-        print("+ QUERY_REMOTE=1 tests/test_queries.py", flush=True)
-        subprocess.run(
-            [PYTHON, "tests/test_queries.py"], cwd=ROOT, check=True,
-            env={**os.environ, "QUERY_REMOTE": "1"},
-        )
+    # A maintainer's publish: the state advances only once everything is up.
+    run(PYTHON, "tests/run_all.py")
+    run(PYTHON, "tools/publish.py", "--confirm", "--include", "*/versions/*")
+    run(PYTHON, "tools/publish.py", "--confirm")
+    write_state(new_state)
+    print("+ QUERY_REMOTE=1 tests/test_queries.py", flush=True)
+    subprocess.run(
+        [PYTHON, "tests/test_queries.py"], cwd=ROOT, check=True,
+        env={**os.environ, "QUERY_REMOTE": "1"},
+    )
     return 0
 
 

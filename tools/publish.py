@@ -471,6 +471,10 @@ def main() -> int:
         action="store_true",
         help="re-upload everything; skip the remote listing",
     )
+    parser.add_argument(
+        "--include", metavar="GLOB", action="append", default=[],
+        help="publish only files whose path under publish_dir matches (repeatable)",
+    )
     args = parser.parse_args()
 
     config = load_config()
@@ -497,6 +501,15 @@ def main() -> int:
             print(f"  ... and {len(missing) - 20} more", file=sys.stderr)
         return 1
     uploads = collect_uploads(config)
+    if args.include:
+        # A phase of a publish: the sync uploads new archived versions first
+        # and replaces the current indexes only once those succeeded.
+        import fnmatch
+
+        _, key_prefix = split_s3_uri(config["write_prefix"])
+        strip = len(key_prefix) + 1 if key_prefix else 0
+        uploads = [u for u in uploads
+                   if any(fnmatch.fnmatch(u.key[strip:], g) for g in args.include)]
     if not uploads:
         print(f"nothing under {config['publish_dir']}/ to publish",
               file=sys.stderr)

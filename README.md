@@ -88,18 +88,22 @@ daily probe catches a release within a day.
    (its JSON without links, plus the Wyvern groupings it is filed under) and
    compares the result with `state/upstream.json`. When nothing changed, the
    run stops and publishes nothing.
-2. **Rebuild.** For each collection with an added, removed or changed scene,
-   `tools/sync.py` archives the published `items.parquet` under
-   `versions/<UTC date>.parquet` (after checking its `file:checksum`), runs
-   `tools/build.py --refresh <collection>`, checks that every year, satellite
-   and spectral range in the new scenes has a colour in the styles, renders
-   the thumbnails, regenerates the READMEs and records the new fingerprints.
-3. **Gate and publish.** The gates in `tests/run_all.py` run. The job assumes
-   the OIDC role, runs `tools/publish.py --confirm`, and runs every documented
-   query against the bucket.
-4. **Commit.** A separate job with no cloud credentials commits the changed
-   tracked files (collection JSON, READMEs, thumbnails, `state/upstream.json`)
-   to `main`.
+2. **Rebuild.** From that one saved crawl, `tools/sync.py` fetches each
+   published `items.parquet` (checking its `file:checksum`), runs
+   `tools/build.py --refresh <changed collections>`, archives every outgoing
+   index whose bytes changed as `versions/<UTC date>.parquet`, checks that
+   every year, satellite and spectral range has a colour in the styles,
+   renders the thumbnails and regenerates the READMEs. Both indexes are
+   rebuilt, because a new capture adds a related link to its other level.
+3. **Gate and publish.** The gates in `tests/run_all.py` run, documented
+   queries included. The job assumes the OIDC role, uploads the archived
+   versions, then the rest with `tools/publish.py --confirm`, and runs every
+   documented query against the bucket. Only `main` publishes.
+4. **Commit.** Once the publish step succeeded, a separate job with no cloud
+   credentials commits the changed tracked files (collection JSON, READMEs,
+   thumbnails, `state/upstream.json`) to `main`. The new fingerprints reach
+   git only then, so a run that fails before publishing is retried the next
+   day.
 5. **Report.** A failed run opens one "Scheduled sync failed" issue, or
    comments on the open one.
 
@@ -112,8 +116,11 @@ docs with `main`.
 
 A scene that Wyvern stops serving is never dropped automatically: the build
 fails and the issue opens, because a missing scene can be an outage. After
-checking, a maintainer runs `tools/build.py --refresh --allow-removal` and
-`tools/sync.py --record`, then publishes.
+checking that the withdrawal is real, a maintainer runs the same sync with
+`tools/sync.py --allow-removal --publish` (with the publishing environment
+above). It archives the outgoing index, rebuilds, checks the styles, renders
+the thumbnails, regenerates the READMEs, runs the gates, publishes the archive
+and then the rest, and records the new state last.
 
 A new year of captures needs a colour in `tools/styles.py` before it can
 publish: the style check stops the sync and opens the issue instead of

@@ -3,10 +3,12 @@
 # probe   crawls Wyvern's STAC (about 190 small JSON requests, none to the
 #         imagery host) and compares item fingerprints with state/upstream.json.
 #         Most days nothing changed, and the run stops here.
-# sync    rebuilds only the changed collections, runs the gates, assumes the
-#         org-wide portolan-mirrors OIDC role, publishes, and runs the
-#         documented queries against the bucket. No repository secret.
-# commit  commits the changed tracked files to main, with no cloud credentials.
+# sync    rebuilds from one snapshot of the STAC, runs the gates, assumes the
+#         org-wide portolan-mirrors OIDC role, publishes the archived
+#         versions, then the rest, and runs the documented queries against
+#         the bucket. No repository secret. Only main publishes.
+# commit  commits the changed tracked files to main once the bucket is
+#         published, with no cloud credentials.
 # report  opens or updates one issue when a run fails.
 #
 # Wyvern adds scenes to the Open Data Program as it releases them, with no
@@ -56,14 +58,17 @@ jobs:
 
   sync:
     needs: probe
+    # Only main publishes. A dispatch from another branch can still dry-run.
     if: >-
-      inputs.dry_run != true &&
+      github.ref == 'refs/heads/main' && inputs.dry_run != true &&
       (needs.probe.outputs.changed == 'true' || inputs.force != '')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: read
       id-token: write
+    outputs:
+      published: ${{ steps.publish.outcome == 'success' }}
     env:
       CHIITILER: ${{ github.workspace }}/../chiitiler
       SKILL: ${{ github.workspace }}/../portolan-skills/skills/portolan-thumbnails
@@ -84,7 +89,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q tippecanoe
-          python -m pip install 'stac-geoparquet>=0.9,<0.10' shapely 'duckdb>=1.4,<2' 'boto3>=1.40' 'rashid>=0.5.2,<0.6.0' pyflakes
+          python -m pip install 'stac-geoparquet>=0.9,<0.10' shapely 'duckdb>=1.4,<2' 'boto3>=1.40' 'rashid>=0.5.2,<0.6.0' pyflakes pyyaml
           npm install --global stac-node-validator@2.0.0
 
       # The thumbnail renderer and the skill scripts that frame and check it.
@@ -97,19 +102,35 @@ jobs:
           git clone -q https://github.com/portolan-sdi/portolan-skills.git "$(dirname "$(dirname "$SKILL")")"
           git -C "$(dirname "$(dirname "$SKILL")")" checkout -q 9c3c59a
 
+      # The new state goes to a side file. It reaches git only through the
+      # commit job, after the publish succeeds, so a failed run is retried
+      # the next day.
       - name: Rebuild the changed collections
         run: |
           if [ -n "$FORCE" ]; then
             # shellcheck disable=SC2086
-            python3 tools/sync.py --force $FORCE
+            python3 tools/sync.py --state-out "$RUNNER_TEMP/state.json" --force $FORCE
           else
-            python3 tools/sync.py
+            python3 tools/sync.py --state-out "$RUNNER_TEMP/state.json"
           fi
 
+      # Full gates: the indexes were just built, so the documented queries
+      # run against them before anything reaches the bucket.
       - name: Catalog gates
-        env:
-          CI_LIGHT: "1"
         run: python3 tests/run_all.py
+
+      # Kept before publishing, so the commit job can reconcile git with the
+      # bucket even if a later step fails.
+      - name: Keep the changed tracked files for the commit job
+        run: |
+          cp "$RUNNER_TEMP/state.json" state/upstream.json
+          git status --porcelain -- catalog state | cut -c4- > changed.txt
+          tar -czf sync-changes.tgz -T changed.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sync-changes
+          path: sync-changes.tgz
+          retention-days: 30
 
       # The org-wide role whose trust policy admits every portolan-mirrors
       # repository, as in portolan-mirrors/firms-catalog. It writes the real
@@ -121,7 +142,13 @@ jobs:
           role-session-name: ${{ github.event.repository.name }}-${{ github.run_id }}
           aws-region: us-west-2
 
+      # Archived versions first. publish.py exits non-zero if any upload
+      # fails, which stops the job before the current indexes are replaced.
+      - name: Publish the archived versions
+        run: python3 tools/publish.py --confirm --include '*/versions/*'
+
       - name: Publish
+        id: publish
         run: python3 tools/publish.py --confirm
 
       - name: Run the documented queries against the bucket
@@ -129,24 +156,19 @@ jobs:
           QUERY_REMOTE: "1"
         run: python3 tests/test_queries.py
 
-      - name: Keep the changed tracked files for the commit job
-        run: |
-          git status --porcelain -- catalog state | cut -c4- > changed.txt
-          tar -czf sync-changes.tgz -T changed.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sync-changes
-          path: sync-changes.tgz
-          retention-days: 30
-
+  # Runs whenever the bucket was published, even if the remote query check
+  # then failed, so git always matches what readers see.
   commit:
     needs: sync
+    if: always() && needs.sync.outputs.published == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
       - uses: actions/download-artifact@v4
         with:
           name: sync-changes
@@ -162,7 +184,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(sync): new or changed Wyvern scenes ($(date -u +%F))"
-          git push
+          git push origin HEAD:main
 
   report:
     needs: [probe, sync, commit]
@@ -183,5 +205,5 @@ jobs:
             gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
           else
             gh issue create -R "$REPO" --title "$title" \
-              --body "The daily sync from Wyvern's STAC failed: $RUN_URL. If the bucket was published but the commit failed, commit the run's sync-changes artifact before the next run."
+              --body "The daily sync from Wyvern's STAC failed: $RUN_URL. If the publish step succeeded, the commit job committed the run's sync-changes artifact; otherwise nothing changed in the bucket's current files and the next run retries."
           fi
