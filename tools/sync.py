@@ -208,7 +208,7 @@ def check_styles(cid: str) -> list[str]:
     """Every value a style colours must be a branch of its match expression."""
     import duckdb
 
-    columns = {"year": "year(datetime)", "platform": "platform",
+    columns = {"year": "year(datetime AT TIME ZONE 'UTC')", "platform": "platform",
                "spectral_range": "CASE WHEN len(assets.data.bands) = 31 "
                                  "THEN 'Extended VNIR' ELSE 'Standard VNIR' END"}
     parquet = (CATALOG / cid / "items.parquet").as_posix()

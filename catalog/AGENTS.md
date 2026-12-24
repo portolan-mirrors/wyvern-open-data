@@ -27,7 +27,7 @@ properties as top-level columns, `assets` as a struct. Count scenes by
 collection and year:
 
 ```sql
-SELECT collection, year(datetime) AS year, count(*) AS scenes
+SELECT collection, year(datetime AT TIME ZONE 'UTC') AS year, count(*) AS scenes
 FROM read_parquet([
   'https://data.source.coop/portolan-mirrors/wyvern-open-data/l2a/items.parquet',
   'https://data.source.coop/portolan-mirrors/wyvern-open-data/l1b/items.parquet'
@@ -56,6 +56,10 @@ items carry no `keywords`).
 - **Scale the L2A values.** Multiply by the band's `raster:scale` (0.0001) to
   get reflectance. 65535 is nodata. L1B needs no scale; its nodata is in each
   band's `nodata`.
+- **Years are UTC.** `datetime` in `items.parquet` is a timestamp with time
+  zone, and DuckDB's `year(datetime)` uses the session time zone: west of UTC
+  a scene captured early on 1 January falls in the year before. Write
+  `year(datetime AT TIME ZONE 'UTC')`, as the recipes do.
 - **Rate limits.** `wyvern-data.com` sits behind Cloudflare and answers bursts
   with HTTP 429 and `Retry-After: 120`. In testing on 2026-12-24 it allowed
   about one request a minute after a burst, and any request during the block

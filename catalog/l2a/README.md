@@ -23,7 +23,7 @@ This collection holds **157 scenes** captured between 2024-05-06 and 2026-10-29:
 | 2026 | 1 | 2 | 3 | 10 | 16 |
 | **All** | 72 | 19 | 36 | 30 | 157 |
 
-Wyvern files each scene under one or more applications and one spectral range. The mirror keeps those labels in each item's `keywords`:
+Wyvern files each scene under one spectral range and most under one or more applications; 1 have no application label. The mirror keeps those labels in each item's `keywords`:
 
 | Keyword (Wyvern's label) | Scenes |
 |---|---|
@@ -99,13 +99,13 @@ Bytes declared in the items' `file:size` (the ZIPs declare none):
 Count scenes by year from the item index with DuckDB:
 
 ```sql
-SELECT year(datetime) AS year, count(*) AS scenes
+SELECT year(datetime AT TIME ZONE 'UTC') AS year, count(*) AS scenes
 FROM read_parquet('https://data.source.coop/portolan-mirrors/wyvern-open-data/l2a/items.parquet')
 GROUP BY year
 ORDER BY year;
 ```
 
-It returns (generated from the same items at the last sync):
+It returns (generated from the same items at the last sync; years are UTC):
 
 | year | scenes |
 |---|---|

@@ -79,13 +79,13 @@ Bytes declared in the items' `file:size` (the ZIPs declare none):
 Count scenes by year from the item index with DuckDB:
 
 ```sql
-SELECT year(datetime) AS year, count(*) AS scenes
+SELECT year(datetime AT TIME ZONE 'UTC') AS year, count(*) AS scenes
 FROM read_parquet('https://data.source.coop/portolan-mirrors/wyvern-open-data/l1b/items.parquet')
 GROUP BY year
 ORDER BY year;
 ```
 
-It returns (generated from the same items at the last sync):
+It returns (generated from the same items at the last sync; years are UTC):
 
 | year | scenes |
 |---|---|

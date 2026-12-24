@@ -289,9 +289,12 @@ def collection_readme(cid: str) -> str:
         ]
     keywords = keyword_rows(items)
     if keywords:
+        ranges = {"Standard VNIR", "Extended VNIR"}
+        no_app = sum(1 for i in items if not set(i["properties"].get("keywords", [])) - ranges)
         parts += [
-            "Wyvern files each scene under one or more applications and one spectral"
-            " range. The mirror keeps those labels in each item's `keywords`:",
+            "Wyvern files each scene under one spectral range and most under one or"
+            f" more applications; {no_app} have no application label. The mirror"
+            " keeps those labels in each item's `keywords`:",
             "",
             table(["Keyword (Wyvern's label)", "Scenes"], keywords),
             "",
@@ -319,13 +322,13 @@ def collection_readme(cid: str) -> str:
         "Count scenes by year from the item index with DuckDB:",
         "",
         "```sql",
-        "SELECT year(datetime) AS year, count(*) AS scenes",
+        "SELECT year(datetime AT TIME ZONE 'UTC') AS year, count(*) AS scenes",
         f"FROM read_parquet('{PUBLIC}/{cid}/items.parquet')",
         "GROUP BY year",
         "ORDER BY year;",
         "```",
         "",
-        "It returns (generated from the same items at the last sync):",
+        "It returns (generated from the same items at the last sync; years are UTC):",
         "",
         table(["year", "scenes"], sorted(Counter(int(t[:4]) for t in times).items())),
         "",
@@ -457,7 +460,7 @@ def root_readme() -> str:
         " industry, government, and academia\". The scenes suit method"
         " development: spectral indices, unmixing, classification of crops,"
         " minerals or water, and comparison with multispectral sensors. Wyvern"
-        " labels each L2A scene with the applications it suits (Agriculture,"
+        " labels most L2A scenes with the applications they suit (Agriculture,"
         " Coastal, Mining, Forestry, Disaster and others; see the l2a README).",
         "",
         f"They do not suit monitoring a place over time or mapping a region"
@@ -492,7 +495,7 @@ def root_readme() -> str:
         f"The producer is [Wyvern Inc.](https://www.wyvern.space/). This is a"
         f" mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>,"
         f" which files the L2A scenes by year and the L1B scenes in one collection,"
-        f" and lists each L2A scene again by application and spectral range. It is"
+        f" and lists each L2A scene again by spectral range and most by application. It is"
         f" maintained in git at <{REPO}>, whose README says how to rebuild and"
         f" publish it and how a daily job follows new scenes. The imagery stays on"
         f" Wyvern's servers. This catalog publishes the STAC, an item index per"

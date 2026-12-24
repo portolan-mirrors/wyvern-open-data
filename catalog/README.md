@@ -35,7 +35,7 @@ Every scene has these files:
 
 ## Who should use it
 
-Researchers, students and analysts who want to try spaceborne hyperspectral imagery without a purchase or a sign-up. Wyvern's [program post](https://www.wyvern.space/blog/wyvern-launches-open-data-program-to-provide-unrestricted-hyperspectral-data-access) says the program aims "to help accelerate testing and adoption of data for transformative applications across industry, government, and academia". The scenes suit method development: spectral indices, unmixing, classification of crops, minerals or water, and comparison with multispectral sensors. Wyvern labels each L2A scene with the applications it suits (Agriculture, Coastal, Mining, Forestry, Disaster and others; see the l2a README).
+Researchers, students and analysts who want to try spaceborne hyperspectral imagery without a purchase or a sign-up. Wyvern's [program post](https://www.wyvern.space/blog/wyvern-launches-open-data-program-to-provide-unrestricted-hyperspectral-data-access) says the program aims "to help accelerate testing and adoption of data for transformative applications across industry, government, and academia". The scenes suit method development: spectral indices, unmixing, classification of crops, minerals or water, and comparison with multispectral sensors. Wyvern labels most L2A scenes with the applications they suit (Agriculture, Coastal, Mining, Forestry, Disaster and others; see the l2a README).
 
 They do not suit monitoring a place over time or mapping a region wall to wall: the archive is 163 scenes chosen by Wyvern, not a systematic acquisition. The imagery is not orthorectified, so it is not fit for survey-grade positioning.
 
@@ -70,7 +70,7 @@ above, and keeps the link to the PDF.
 
 ## Provenance and maintenance
 
-The producer is [Wyvern Inc.](https://www.wyvern.space/). This is a mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>, which files the L2A scenes by year and the L1B scenes in one collection, and lists each L2A scene again by application and spectral range. It is maintained in git at <https://github.com/portolan-mirrors/wyvern-open-data>, whose README says how to rebuild and publish it and how a daily job follows new scenes. The imagery stays on Wyvern's servers. This catalog publishes the STAC, an item index per collection, footprint tiles, styles and thumbnails, and changes Wyvern's metadata only like this:
+The producer is [Wyvern Inc.](https://www.wyvern.space/). This is a mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>, which files the L2A scenes by year and the L1B scenes in one collection, and lists each L2A scene again by spectral range and most by application. It is maintained in git at <https://github.com/portolan-mirrors/wyvern-open-data>, whose README says how to rebuild and publish it and how a daily job follows new scenes. The imagery stays on Wyvern's servers. This catalog publishes the STAC, an item index per collection, footprint tiles, styles and thumbnails, and changes Wyvern's metadata only like this:
 
 - `license` is `CC-BY-4.0`, not `proprietary` (see License).
 - STAC 1.1: `eo:bands` and `raster:bands` merge into `bands`, and `proj:epsg` becomes `proj:code`.

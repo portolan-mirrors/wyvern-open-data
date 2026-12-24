@@ -32,7 +32,7 @@ Every query below was run against the published files.
 Scenes by year (the count the catalog was built to answer):
 
 ```sql
-SELECT year(datetime) AS year, count(*) AS scenes
+SELECT year(datetime AT TIME ZONE 'UTC') AS year, count(*) AS scenes
 FROM read_parquet('https://data.source.coop/portolan-mirrors/wyvern-open-data/l2a/items.parquet')
 GROUP BY year
 ORDER BY year;
