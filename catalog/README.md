@@ -70,14 +70,15 @@ above, and keeps the link to the PDF.
 
 ## Provenance and maintenance
 
-The producer is [Wyvern Inc.](https://www.wyvern.space/). This is a mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>, which files the L2A scenes by year and the L1B scenes in one collection, and lists each scene again by application and spectral range. It is maintained in git at <https://github.com/portolan-mirrors/wyvern-open-data>, whose README says how to rebuild and publish it and how a daily job follows new scenes. The imagery stays on Wyvern's servers. This catalog publishes the STAC, an item index per collection, footprint tiles, styles and thumbnails, and changes Wyvern's metadata only like this:
+The producer is [Wyvern Inc.](https://www.wyvern.space/). This is a mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>, which files the L2A scenes by year and the L1B scenes in one collection, and lists each L2A scene again by application and spectral range. It is maintained in git at <https://github.com/portolan-mirrors/wyvern-open-data>, whose README says how to rebuild and publish it and how a daily job follows new scenes. The imagery stays on Wyvern's servers. This catalog publishes the STAC, an item index per collection, footprint tiles, styles and thumbnails, and changes Wyvern's metadata only like this:
 
 - `license` is `CC-BY-4.0`, not `proprietary` (see License).
 - STAC 1.1: `eo:bands` and `raster:bands` merge into `bands`, and `proj:epsg` becomes `proj:code`.
-- Asset keys are short (`data`, `data-mask`, ...); the upstream titles stay. The upstream `stac_metadata` asset becomes a `canonical` link and the ZIP an `alternate` link.
+- Asset keys are short (`data`, `data-mask`, ...). The upstream titles stay, except that the `data` asset is titled by level ("Surface reflectance COG (L2A)", "Top-of-atmosphere radiance COG (L1B)"). The upstream `stac_metadata` asset becomes a `canonical` link and the ZIP an `alternate` link.
 - Classification classes get a `title`, and their descriptions name "this band" rather than the band, so one class list covers every band.
 - Wyvern's application and spectral-range groupings become `keywords`.
 - L1B and L2A items of the same capture link each other with `related`.
+- Wyvern stays the licensor, producer and processor. Each item and collection adds Portolan Mirrors as the `host` provider (contact nissim@radiant.earth), replacing any host entry upstream.
 
 Contact: nissim@radiant.earth, or open an issue at <https://github.com/portolan-mirrors/wyvern-open-data/issues>.
 Last sync: 2026-12-24T17:10:51Z.

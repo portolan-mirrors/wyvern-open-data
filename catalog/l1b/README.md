@@ -113,7 +113,7 @@ The thumbnail shows the default style over the whole collection.
 ## Known limitations
 
 - Not atmospherically corrected: radiance includes the atmosphere's contribution, so values from scenes under different skies are not comparable as surface signal. Use [l2a](../l2a/README.md) for that.
-- Geographic coordinates: pixels are square in degrees, not metres, so their ground width shrinks with latitude.
+- Geographic coordinates: each scene's pixel size in degrees is chosen to be about 5 m by 5 m on the ground at the scene centre, so the two angular sizes differ away from the equator and the ground size drifts across a scene. Measure distances in metres after reprojecting.
 - 5 of 6 scenes have an L2A twin; the others exist only as radiance.
 
 The [catalog README](../README.md#known-limitations) lists the limitations both collections share: geolocation accuracy, signal to noise, Wyvern's choice of scenes, clouds, and the rate limit.

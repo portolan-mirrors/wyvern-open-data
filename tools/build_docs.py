@@ -242,8 +242,10 @@ LEVEL_LIMITS = {
         "- Not atmospherically corrected: radiance includes the atmosphere's"
         " contribution, so values from scenes under different skies are not"
         " comparable as surface signal. Use [l2a](../l2a/README.md) for that.",
-        "- Geographic coordinates: pixels are square in degrees, not metres, so"
-        " their ground width shrinks with latitude.",
+        "- Geographic coordinates: each scene's pixel size in degrees is chosen"
+        " to be about 5 m by 5 m on the ground at the scene centre, so the two"
+        " angular sizes differ away from the equator and the ground size drifts"
+        " across a scene. Measure distances in metres after reprojecting.",
         "- {related} of {count} scenes have an L2A twin; the others exist only as"
         " radiance.",
     ],
@@ -490,7 +492,7 @@ def root_readme() -> str:
         f"The producer is [Wyvern Inc.](https://www.wyvern.space/). This is a"
         f" mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>,"
         f" which files the L2A scenes by year and the L1B scenes in one collection,"
-        f" and lists each scene again by application and spectral range. It is"
+        f" and lists each L2A scene again by application and spectral range. It is"
         f" maintained in git at <{REPO}>, whose README says how to rebuild and"
         f" publish it and how a daily job follows new scenes. The imagery stays on"
         f" Wyvern's servers. This catalog publishes the STAC, an item index per"
@@ -500,13 +502,18 @@ def root_readme() -> str:
         "- `license` is `CC-BY-4.0`, not `proprietary` (see License).",
         "- STAC 1.1: `eo:bands` and `raster:bands` merge into `bands`, and"
         " `proj:epsg` becomes `proj:code`.",
-        "- Asset keys are short (`data`, `data-mask`, ...); the upstream titles stay."
+        "- Asset keys are short (`data`, `data-mask`, ...). The upstream titles"
+        " stay, except that the `data` asset is titled by level (\"Surface"
+        " reflectance COG (L2A)\", \"Top-of-atmosphere radiance COG (L1B)\")."
         " The upstream `stac_metadata` asset becomes a `canonical` link and the"
         " ZIP an `alternate` link.",
         "- Classification classes get a `title`, and their descriptions name"
         " \"this band\" rather than the band, so one class list covers every band.",
         "- Wyvern's application and spectral-range groupings become `keywords`.",
         "- L1B and L2A items of the same capture link each other with `related`.",
+        "- Wyvern stays the licensor, producer and processor. Each item and"
+        " collection adds Portolan Mirrors as the `host` provider (contact"
+        " nissim@radiant.earth), replacing any host entry upstream.",
         "",
         f"Contact: nissim@radiant.earth, or open an issue at <{REPO}/issues>.",
         f"Last sync: {root.get('updated', 'not yet set')}.",
