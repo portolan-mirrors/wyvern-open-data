@@ -42,7 +42,7 @@ python3 tools/styles.py
 CHIITILER=/path/to/chiitiler SKILL=/path/to/portolan-thumbnails bash tools/thumbnail.sh
 $PY tools/build.py               # restamp file:size and file:checksum
 python3 tools/build_docs.py
-$PY tools/sync.py --record       # store the upstream fingerprints
+$PY tools/sync.py --record       # record the fingerprints of what build.py built
 $PY tests/run_all.py
 ```
 
@@ -116,9 +116,16 @@ docs with `main`.
 
 A scene that Wyvern stops serving is never dropped automatically: the build
 fails and the issue opens, because a missing scene can be an outage. After
-checking that the withdrawal is real, a maintainer runs the same sync with
-`tools/sync.py --allow-removal --publish` (with the publishing environment
-above). It archives the outgoing index, rebuilds, checks the styles, renders
+checking that the withdrawal is real, a maintainer runs the same sync, with
+the publishing environment above and the thumbnail renderer (a chiitiler
+checkout and the portolan-thumbnails skill, as in `sync.yml`):
+
+```bash
+CHIITILER=~/chiitiler SKILL=~/portolan-skills/skills/portolan-thumbnails \
+  python3 tools/sync.py --allow-removal --publish
+```
+
+`--publish` refuses to start without the renderer. It archives the outgoing index, rebuilds, checks the styles, renders
 the thumbnails, regenerates the READMEs, runs the gates, publishes the archive
 and then the rest, and records the new state last.
 

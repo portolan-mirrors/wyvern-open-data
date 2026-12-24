@@ -42,3 +42,4 @@ __pycache__/
 catalog/*/wyvern_*/
 # roborev snapshots
 /.roborev/
+.build/

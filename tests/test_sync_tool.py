@@ -16,6 +16,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import sync  # noqa: E402
 
+sync.PYTHON = sys.executable
+
 failures: list[str] = []
 
 
@@ -127,6 +129,23 @@ with tempfile.TemporaryDirectory() as tmp:
     sync.archive_index("l2a", "2027-01-01", newer)
     check((catalog / "l2a" / "versions" / "2027-01-01.parquet").read_bytes() == b"old index l2a",
           "an archived version is never overwritten")
+    collection = json.loads((catalog / "l2a" / "collection.json").read_text())
+    second = collection["assets"].get("version-2027-01-01-2", {})
+    check(second.get("file:checksum") == sync.multihash(newer),
+          "a second outgoing index on one day gets its own numbered archive")
+
+    # The same outgoing index is not archived twice.
+    sync.archive_index("l2a", "2027-01-02", old)
+    collection = json.loads((catalog / "l2a" / "collection.json").read_text())
+    check("version-2027-01-02" not in collection["assets"], "an archived index is not archived again")
+
+    # State goes to the destination asked for, and nowhere else.
+    side = Path(tmp) / "side.json"
+    before = sync.STATE.read_text() if sync.STATE.exists() else None
+    sync.write_state(base, side)
+    check(side.exists(), "the state goes to the requested path")
+    check((sync.STATE.read_text() if sync.STATE.exists() else None) == before,
+          "a side state leaves state/upstream.json alone")
 
 if failures:
     print("\n".join(f"FAIL: {f}" for f in failures))

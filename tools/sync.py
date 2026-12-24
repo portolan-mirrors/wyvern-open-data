@@ -6,8 +6,7 @@
     python3 tools/sync.py --publish      # ... then run the gates and publish
     python3 tools/sync.py --force l2a    # rebuild l2a even if nothing changed
     python3 tools/sync.py --record       # after a manual tools/build.py --refresh:
-                                         # store the fingerprints if the catalog
-                                         # holds exactly upstream's items
+                                         # store the fingerprints of what it built
 
 The scheduled workflow .github/workflows/sync.yml runs this daily. No agent
 takes part.
@@ -51,7 +50,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import hashlib
 import json
 import os
 import subprocess
@@ -64,7 +62,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import wyvern  # noqa: E402
-from build import COLLECTIONS, KEYWORD_GROUPS, multihash  # noqa: E402
+import build  # noqa: E402
+from build import COLLECTIONS, multihash  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
@@ -73,19 +72,12 @@ PUBLIC = "https://data.source.coop/portolan-mirrors/wyvern-open-data"
 PYTHON = sys.executable
 
 
-def fingerprint(doc: dict, membership: list[tuple[str, str]]) -> str:
-    body = {k: v for k, v in doc.items() if k != "links"}
-    groups = sorted(f"{g}/{t}" for g, t in membership if g in KEYWORD_GROUPS)
-    blob = json.dumps({"item": body, "groups": groups}, sort_keys=True).encode()
-    return hashlib.sha256(blob).hexdigest()
-
-
 def current_state(upstream: dict) -> dict[str, dict[str, str]]:
     level_to_coll = {level: cid for cid, level in COLLECTIONS.items()}
     state: dict[str, dict[str, str]] = {cid: {} for cid in COLLECTIONS}
     for item_id, (_url, doc) in sorted(upstream["items"].items()):
         cid = level_to_coll[doc["properties"]["processing:level"]]
-        state[cid][item_id] = fingerprint(doc, upstream["membership"].get(item_id, []))
+        state[cid][item_id] = build.fingerprint(doc, upstream["membership"].get(item_id, []))
     return state
 
 
@@ -108,10 +100,25 @@ def run(*args: str) -> None:
     subprocess.run(args, cwd=ROOT, check=True)
 
 
+def committed_checksum(cid: str) -> str | None:
+    """items file:checksum in collection.json as committed at HEAD."""
+    shown = subprocess.run(
+        ["git", "show", f"HEAD:catalog/{cid}/collection.json"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if shown.returncode != 0:
+        return None
+    return json.loads(shown.stdout)["assets"].get("items", {}).get("file:checksum")
+
+
+def working_checksum(cid: str) -> str | None:
+    collection = json.loads((CATALOG / cid / "collection.json").read_text())
+    return collection["assets"].get("items", {}).get("file:checksum")
+
+
 def fetch_published_index(cid: str, dest: Path) -> bool:
     """Download the published items.parquet, verified. False if none is published."""
-    collection = json.loads((CATALOG / cid / "collection.json").read_text())
-    expected = collection["assets"].get("items", {}).get("file:checksum")
+    expected = {c for c in (committed_checksum(cid), working_checksum(cid)) if c}
     try:
         with urllib.request.urlopen(f"{PUBLIC}/{cid}/items.parquet", timeout=120) as response:
             dest.write_bytes(response.read())
@@ -120,7 +127,9 @@ def fetch_published_index(cid: str, dest: Path) -> bool:
             raise
         print(f"note   {cid}: no items.parquet is published yet; nothing to archive")
         return False
-    if expected and multihash(dest) != expected:
+    # The bucket holds either what main records, or (after a maintainer's
+    # publish that is not committed yet) what this checkout records.
+    if expected and multihash(dest) not in expected:
         sys.exit(
             f"error  {cid}: the published items.parquet does not match collection.json's "
             "file:checksum. Something outside this repository wrote to the bucket; stop."
@@ -136,15 +145,22 @@ def archive_index(cid: str, label: str, outgoing: Path) -> None:
     if collection["assets"]["items"].get("file:checksum") == old:
         print(f"same   {cid}: index unchanged; nothing to archive")
         return
-    key = f"version-{label}"
-    if key in collection["assets"]:
-        print(f"note   {cid}: {key} already archived today; keeping it")
-        return
-    target = CATALOG / cid / "versions" / f"{label}.parquet"
+    # One archive per outgoing index: a second sync on the same day archives
+    # under a numbered key, and an index already archived is not archived twice.
+    for asset in collection["assets"].values():
+        if "archive" in asset.get("roles", []) and asset.get("file:checksum") == old:
+            print(f"note   {cid}: this index is already archived as {asset['href']}")
+            return
+    name, n = label, 1
+    while f"version-{name}" in collection["assets"]:
+        n += 1
+        name = f"{label}-{n}"
+    key = f"version-{name}"
+    target = CATALOG / cid / "versions" / f"{name}.parquet"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(outgoing.read_bytes())
     collection["assets"][key] = {
-        "href": f"./versions/{label}.parquet",
+        "href": f"./versions/{name}.parquet",
         "type": "application/vnd.apache.parquet",
         "roles": ["archive"],
         "title": f"Item index as published before the {label} sync",
@@ -169,15 +185,16 @@ def unbuilt(state: dict[str, dict[str, str]]) -> list[str]:
     return problems
 
 
-def write_state(state: dict) -> None:
+def write_state(state: dict, dest: Path | None = None) -> None:
+    """The one place state is written: only a state the catalog holds."""
+    dest = dest or STATE
     problems = unbuilt(state)
     if problems:
         sys.exit("error  refusing to record a state the catalog does not hold:\n  "
                  + "\n  ".join(problems))
-    STATE.parent.mkdir(exist_ok=True)
-    STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
-    print(f"ok     recorded {sum(len(v) for v in state.values())} fingerprints in "
-          f"{STATE.relative_to(ROOT)}")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
+    print(f"ok     wrote {sum(len(v) for v in state.values())} fingerprints to {dest}")
 
 
 def check_styles(cid: str) -> list[str]:
@@ -210,25 +227,32 @@ def check_styles(cid: str) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--publish", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--publish", action="store_true")
+    mode.add_argument("--record", action="store_true",
+                      help="record the fingerprints of the last tools/build.py run")
     parser.add_argument("--force", nargs="*", metavar="COLLECTION", default=None)
-    parser.add_argument("--record", action="store_true")
     parser.add_argument("--allow-removal", action="store_true",
                         help="drop scenes upstream stopped serving (check first)")
     parser.add_argument("--state-out", metavar="PATH",
                         help="write the new state here instead of state/upstream.json "
-                             "(the workflow moves it into place after publishing)")
+                             "(the workflow's commit job moves it into place)")
     args = parser.parse_args()
+    if args.state_out and (args.publish or args.record or args.dry_run):
+        parser.error("--state-out only goes with a plain rebuild run")
+    if args.publish and not (os.environ.get("CHIITILER") and os.environ.get("SKILL")):
+        parser.error("--publish needs CHIITILER and SKILL, so the thumbnails follow the scenes")
 
-    work = Path(tempfile.mkdtemp(prefix="wyvern-sync-"))
-    snapshot = work / "upstream.json"
-    upstream = wyvern.crawl()
-    wyvern.save_snapshot(upstream, snapshot)
-    new_state = current_state(upstream)
     if args.record:
-        write_state(new_state)
+        # The state of what the last build wrote, not of upstream now.
+        if not build.BUILT_STATE.exists():
+            sys.exit("error  run tools/build.py first; it records what it built")
+        write_state(json.loads(build.BUILT_STATE.read_text()))
         return 0
+
+    upstream = wyvern.crawl()
+    new_state = current_state(upstream)
     old_state = json.loads(STATE.read_text()) if STATE.exists() else {}
     changes = diff(old_state, new_state)
     if args.force is not None:
@@ -252,18 +276,24 @@ def main() -> int:
     if not changes or args.dry_run:
         return 0
 
+    with tempfile.TemporaryDirectory(prefix="wyvern-sync-") as tmp:
+        return rebuild(args, upstream, new_state, sorted(changes), Path(tmp))
+
+
+def rebuild(args, upstream: dict, new_state: dict, due: list[str], work: Path) -> int:
+    snapshot = work / "upstream.json"
+    wyvern.save_snapshot(upstream, snapshot)
     label = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
-    due = sorted(changes)
     outgoing = {}
     for cid in COLLECTIONS:
         dest = work / f"{cid}.parquet"
         if fetch_published_index(cid, dest):
             outgoing[cid] = dest
 
-    build = [PYTHON, "tools/build.py", "--refresh", *due, "--snapshot", str(snapshot)]
+    command = [PYTHON, "tools/build.py", "--refresh", *due, "--snapshot", str(snapshot)]
     if args.allow_removal:
-        build.append("--allow-removal")
-    run(*build)
+        command.append("--allow-removal")
+    run(*command)
     for cid, path in outgoing.items():
         archive_index(cid, label, path)
 
@@ -277,20 +307,13 @@ def main() -> int:
         run("bash", "tools/thumbnail.sh", *due)
         # Restamp file:size and file:checksum on the new thumbnails, from the
         # same snapshot, with no new crawl.
-        run(*build)
+        run(*command)
     else:
         print("note   CHIITILER or SKILL unset: thumbnails keep their previous image")
     run(PYTHON, "tools/build_docs.py")
 
     if not args.publish:
-        if args.state_out:
-            problems = unbuilt(new_state)
-            if problems:
-                sys.exit("error  " + "\n  ".join(problems))
-            Path(args.state_out).write_text(json.dumps(new_state, indent=1, sort_keys=True) + "\n")
-            print(f"ok     new state in {args.state_out}; not yet recorded")
-        else:
-            write_state(new_state)
+        write_state(new_state, Path(args.state_out) if args.state_out else None)
         return 0
 
     # A maintainer's publish: the state advances only once everything is up.

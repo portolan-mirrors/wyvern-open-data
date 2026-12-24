@@ -147,9 +147,17 @@ jobs:
       - name: Publish the archived versions
         run: python3 tools/publish.py --confirm --include '*/versions/*'
 
+      # Uploads are idempotent (unchanged bytes are skipped), so a retry
+      # finishes a publish that a transient failure left half done.
       - name: Publish
         id: publish
-        run: python3 tools/publish.py --confirm
+        run: |
+          for attempt in 1 2 3; do
+            python3 tools/publish.py --confirm && exit 0
+            echo "publish attempt $attempt failed; retrying in 60 s"
+            sleep 60
+          done
+          exit 1
 
       - name: Run the documented queries against the bucket
         env:
@@ -166,9 +174,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The exact revision the published build came from. If main moved
+      # meanwhile, the push below is rejected instead of overwriting the
+      # newer edits with this run's files.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: sync-changes
@@ -205,5 +216,11 @@ jobs:
             gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
           else
             gh issue create -R "$REPO" --title "$title" \
-              --body "The daily sync from Wyvern's STAC failed: $RUN_URL. If the publish step succeeded, the commit job committed the run's sync-changes artifact; otherwise nothing changed in the bucket's current files and the next run retries."
+              --body "The daily sync from Wyvern's STAC failed: $RUN_URL
+
+          Find the first failed step in the run:
+          - Before \"Publish the archived versions\": nothing reached the bucket. The next run retries.
+          - \"Publish the archived versions\" or \"Publish\": the bucket may be partly updated, and the next run stops at the index checksum check. Check out the run's commit, extract its sync-changes artifact over it (tar -xzf sync-changes.tgz), rebuild with tools/build.py, finish the upload with tools/publish.py --confirm (README, Publishing), then commit the extracted files.
+          - \"commit\" (push rejected because main moved): extract the artifact onto main, review the diff against the newer edits, commit and push.
+          - After \"Publish\": the bucket and git are in step; fix the failing check."
           fi

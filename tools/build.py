@@ -223,6 +223,34 @@ def stamp_file_fields(collection_dir: Path, collection: dict) -> None:
             asset["file:checksum"] = multihash(path)
 
 
+BUILT_STATE = ROOT / ".build" / "state.json"
+
+
+def fingerprint(doc: dict, membership: list) -> str:
+    """SHA-256 of an upstream item without its links, plus its Wyvern groupings."""
+    import hashlib
+
+    body = {k: v for k, v in doc.items() if k != "links"}
+    groups = sorted(f"{g}/{t}" for g, t in membership if g in KEYWORD_GROUPS)
+    blob = json.dumps({"item": body, "groups": groups}, sort_keys=True).encode()
+    return hashlib.sha256(blob).hexdigest()
+
+
+def write_built_state(upstream: dict, selected: dict[str, list[str]]) -> None:
+    """Fingerprints of exactly the upstream items this build wrote.
+
+    tools/sync.py --record takes the state from here, so it can only record
+    what the catalog holds, even if upstream changed since the build.
+    """
+    state = {
+        cid: {i: fingerprint(upstream["items"][i][1], upstream["membership"].get(i, []))
+              for i in ids}
+        for cid, ids in selected.items()
+    }
+    BUILT_STATE.parent.mkdir(exist_ok=True)
+    BUILT_STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -340,6 +368,7 @@ def main() -> int:
         if coll_id in refresh or not args.no_data:
             dump(collection_dir / "collection.json", collection)
         print(f"ok     {coll_id}: {len(items)} items")
+    write_built_state(upstream, selected)
     if refresh:
         root_path = CATALOG / "catalog.json"
         root = load(root_path)

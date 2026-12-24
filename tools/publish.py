@@ -517,6 +517,9 @@ def main() -> int:
         strip = len(key_prefix) + 1 if key_prefix else 0
         uploads = [u for u in uploads
                    if any(fnmatch.fnmatch(u.key[strip:], g) for g in args.include)]
+        if not uploads:
+            print(f"nothing matches {args.include}; nothing to do")
+            return 0
     if not uploads:
         print(f"nothing under {config['publish_dir']}/ to publish",
               file=sys.stderr)
