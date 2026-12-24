@@ -81,4 +81,4 @@ The producer is [Wyvern Inc.](https://www.wyvern.space/). This is a mirror of Wy
 - Wyvern stays the licensor, producer and processor. Each item and collection adds Portolan Mirrors as the `host` provider (contact nissim@radiant.earth), replacing any host entry upstream.
 
 Contact: nissim@radiant.earth, or open an issue at <https://github.com/portolan-mirrors/wyvern-open-data/issues>.
-Last sync: 2026-12-24T17:10:51Z.
+Last sync: 2026-12-24T17:28:01Z.

@@ -122,4 +122,4 @@ The [catalog README](../README.md#known-limitations) lists the limitations both 
 
 Built by [tools/build.py](https://github.com/portolan-mirrors/wyvern-open-data/blob/main/tools/build.py) from [This collection in Wyvern's own STAC catalog](https://wyvern-odp.com/l1b/collection.json). The catalog README lists what the mirror changes in Wyvern's metadata.
 
-`updated` on this collection is the last sync, 2026-12-24T17:10:51Z.
+`updated` on this collection is the last sync, 2026-12-24T17:28:01Z.

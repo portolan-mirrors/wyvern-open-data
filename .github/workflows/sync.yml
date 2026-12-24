@@ -229,7 +229,7 @@ jobs:
 
           Find the first failed step in the run:
           - Before \"Publish the archived versions\": nothing reached the bucket. The next run retries.
-          - \"Publish the archived versions\" or \"Publish\": the bucket may be partly updated. Do not rebuild from upstream. Check out the run's commit, extract its publish-dir artifact over it (tar -xzf publish-dir.tgz), run tools/publish.py --confirm --include '*/versions/*' and then tools/publish.py --confirm (README, Publishing), extract the sync-changes artifact, and commit those files. The next run then starts from the published state.
+          - \"Publish the archived versions\" or \"Publish\": the bucket may be partly updated. First disable this workflow (gh workflow disable sync.yml) so no later run publishes over it. Do not rebuild from upstream. Check out the run's commit and extract its publish-dir artifact over it (tar -xzf publish-dir.tgz). For each collection, the published items.parquet must match the items file:checksum either in the run's commit (the baseline) or in the extracted collection.json; if it matches neither, a later publish superseded this run: stop and reconcile by hand. Otherwise run tools/publish.py --confirm --include '*/versions/*' and then tools/publish.py --confirm (README, Publishing). Extract the sync-changes artifact, commit it, rebase onto main, push to main, and re-enable the workflow.
           - \"commit\" (push rejected because main moved): extract the artifact onto main, review the diff against the newer edits, commit and push.
           - After \"Publish\": the bucket and git are in step; fix the failing check."
           fi

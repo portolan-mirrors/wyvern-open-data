@@ -293,7 +293,7 @@ def collection_readme(cid: str) -> str:
         no_app = sum(1 for i in items if not set(i["properties"].get("keywords", [])) - ranges)
         parts += [
             "Wyvern files each scene under one spectral range and most under one or"
-            f" more applications; {no_app} have no application label. The mirror"
+            f" more applications; {no_app} {'scene has' if no_app == 1 else 'scenes have'} no application label. The mirror"
             " keeps those labels in each item's `keywords`:",
             "",
             table(["Keyword (Wyvern's label)", "Scenes"], keywords),

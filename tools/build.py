@@ -244,8 +244,13 @@ def write_built_state(upstream: dict, selected: dict[str, list[str]], refresh: s
     """
     # A collection whose metadata (summaries, extent) was not refreshed keeps
     # its recorded fingerprints, so an upstream edit there stays pending.
-    previous_path = ROOT / "state" / "upstream.json"
-    previous = json.loads(previous_path.read_text()) if previous_path.exists() else {}
+    # The previous build's record comes first, so a restamp after a refresh
+    # keeps that refresh's fingerprints; then the last recorded sync.
+    previous: dict = {}
+    for source in (ROOT / "state" / "upstream.json", BUILT_STATE):
+        if source.exists():
+            for cid, fps in json.loads(source.read_text()).items():
+                previous.setdefault(cid, {}).update(fps)
     state = {}
     for cid, ids in selected.items():
         if cid in refresh:

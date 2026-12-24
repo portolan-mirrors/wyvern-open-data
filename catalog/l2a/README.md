@@ -23,7 +23,7 @@ This collection holds **157 scenes** captured between 2024-05-06 and 2026-10-29:
 | 2026 | 1 | 2 | 3 | 10 | 16 |
 | **All** | 72 | 19 | 36 | 30 | 157 |
 
-Wyvern files each scene under one spectral range and most under one or more applications; 1 have no application label. The mirror keeps those labels in each item's `keywords`:
+Wyvern files each scene under one spectral range and most under one or more applications; 1 scene has no application label. The mirror keeps those labels in each item's `keywords`:
 
 | Keyword (Wyvern's label) | Scenes |
 |---|---|
@@ -144,4 +144,4 @@ The [catalog README](../README.md#known-limitations) lists the limitations both 
 
 Built by [tools/build.py](https://github.com/portolan-mirrors/wyvern-open-data/blob/main/tools/build.py) from [Wyvern's year catalog, which files these scenes in one collection per year](https://wyvern-odp.com/year/catalog.json), [Wyvern's 2024 collection](https://wyvern-odp.com/year/2024/collection.json), [Wyvern's 2025 collection](https://wyvern-odp.com/year/2025/collection.json), [Wyvern's 2026 collection](https://wyvern-odp.com/year/2026/collection.json). The catalog README lists what the mirror changes in Wyvern's metadata.
 
-`updated` on this collection is the last sync, 2026-12-24T17:10:51Z.
+`updated` on this collection is the last sync, 2026-12-24T17:28:01Z.
