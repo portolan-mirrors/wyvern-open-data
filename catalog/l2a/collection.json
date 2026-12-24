@@ -177,12 +177,6 @@
       "title": "Wyvern launches Open Data Program (Wyvern, 30 January 2025)"
     },
     {
-      "rel": "canonical",
-      "href": "https://wyvern-odp.com/catalog.json",
-      "type": "application/json",
-      "title": "Wyvern's own STAC catalog, where L2A scenes sit in the year/ collections"
-    },
-    {
       "rel": "describedby",
       "href": "https://guide.wyvern.space/data-product-guide/technical-specifications/processing-levels/",
       "type": "text/html",
@@ -209,6 +203,54 @@
         "footprints",
         "centres"
       ]
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/wyvern-open-data/l2a/collection.json",
+      "type": "text/html",
+      "title": "This collection in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/wyvern-open-data",
+      "type": "text/html",
+      "title": "Source repository of this catalog"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/wyvern-open-data/issues",
+      "type": "text/html",
+      "title": "Report a problem with this catalog"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/wyvern-open-data",
+      "type": "text/html",
+      "title": "The mirror's page on Source Cooperative"
+    },
+    {
+      "rel": "canonical",
+      "href": "https://wyvern-odp.com/year/catalog.json",
+      "type": "application/json",
+      "title": "Wyvern's year catalog, which files these scenes in one collection per year"
+    },
+    {
+      "rel": "via",
+      "href": "https://wyvern-odp.com/year/2024/collection.json",
+      "type": "application/json",
+      "title": "Wyvern's 2024 collection"
+    },
+    {
+      "rel": "via",
+      "href": "https://wyvern-odp.com/year/2025/collection.json",
+      "type": "application/json",
+      "title": "Wyvern's 2025 collection"
+    },
+    {
+      "rel": "via",
+      "href": "https://wyvern-odp.com/year/2026/collection.json",
+      "type": "application/json",
+      "title": "Wyvern's 2026 collection"
     },
     {
       "rel": "item",

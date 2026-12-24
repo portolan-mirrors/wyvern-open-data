@@ -76,9 +76,9 @@ WHERE bbox.xmin <= 144.5 AND bbox.xmax >= 144.5
 ```
 
 Read reflectance at the band nearest 660 nm from a 256 x 256 window in the
-middle of one scene with rasterio. It reads a few tiles, not the 3 GB file. On
-2026-12-24 it printed `Band_659nm EPSG:32755 0.111`; it took nine minutes,
-most of them spent waiting out HTTP 429 answers:
+middle of one scene with rasterio. It reads a few tiles, not the 3 GB file,
+and prints `Band_659nm EPSG:32755 0.111`. Expect it to spend minutes waiting
+out HTTP 429 answers (see the root AGENTS.md):
 
 ```python
 import json

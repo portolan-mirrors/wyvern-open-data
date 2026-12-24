@@ -77,14 +77,28 @@
       "title": "Wyvern's own STAC catalog of the Open Data Program"
     },
     {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/wyvern-open-data/catalog.json",
+      "type": "text/html",
+      "title": "This catalog in the Portolan data browser"
+    },
+    {
       "rel": "vcs",
       "href": "https://github.com/portolan-mirrors/wyvern-open-data",
-      "title": "Source repository"
+      "type": "text/html",
+      "title": "Source repository of this catalog"
     },
     {
       "rel": "issues",
       "href": "https://github.com/portolan-mirrors/wyvern-open-data/issues",
-      "title": "Issue tracker"
+      "type": "text/html",
+      "title": "Report a problem with this catalog"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/wyvern-open-data",
+      "type": "text/html",
+      "title": "The mirror's page on Source Cooperative"
     }
   ],
   "updated": "2026-12-24T17:10:51Z"

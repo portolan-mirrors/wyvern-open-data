@@ -29,7 +29,8 @@ CATALOG = ROOT / "catalog"
 PUBLIC = "https://data.source.coop/portolan-mirrors/wyvern-open-data"
 HUMAN = "https://source.coop/portolan-mirrors/wyvern-open-data"
 REPO = "https://github.com/portolan-mirrors/wyvern-open-data"
-BROWSER = "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/wyvern-open-data/catalog.json"
+BROWSER_BASE = "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/wyvern-open-data"
+UPSTREAM_YEAR = "https://wyvern-odp.com/year/"
 
 POST = "https://www.wyvern.space/blog/wyvern-launches-open-data-program-to-provide-unrestricted-hyperspectral-data-access"
 GUIDE = "https://guide.wyvern.space/data-product-guide/technical-specifications"
@@ -76,8 +77,8 @@ def items_of(collection_dir: Path) -> list[dict]:
     ]
 
 
-def gb(size: int) -> str:
-    return f"{size / 1e9:,.1f} GB"
+def size(n: int) -> str:
+    return f"{n / 1e9:,.1f} GB" if n >= 1e9 else f"{n / 1e6:,.1f} MB"
 
 
 def table(header: list[str], rows: list[list]) -> str:
@@ -123,8 +124,8 @@ def size_rows(items: list[dict]) -> list[list]:
     for item in items:
         for key, asset in item["assets"].items():
             totals[key] += asset.get("file:size", 0)
-    return [[f"`{k}`", gb(v)] for k, v in sorted(totals.items(), key=lambda kv: -kv[1])] + [
-        ["**All declared**", gb(sum(totals.values()))]
+    return [[f"`{k}`", size(v)] for k, v in sorted(totals.items(), key=lambda kv: -kv[1])] + [
+        ["**All declared**", size(sum(totals.values()))]
     ]
 
 
@@ -160,6 +161,95 @@ QUICKSTART_MORE = {
 }
 
 
+def browser(rel: str) -> str:
+    """The data browser page of a published JSON file, by its path under PUBLIC."""
+    return f"{BROWSER_BASE}/{rel}"
+
+
+def nav_line(rel: str) -> str:
+    return (f"**[Open in data browser]({browser(rel)}) · [Source repository]({REPO})"
+            f" · [Report a problem]({REPO}/issues) · [Hosting repository]({HUMAN})**")
+
+
+def set_links(doc: dict, generated: list[dict], owned: set[str]) -> None:
+    """Replace the links this script owns, keep every other link in place."""
+    keep = [l for l in doc["links"] if l["rel"] not in owned
+            and not (l["rel"] == "alternate" and l.get("type") == "text/html"
+                     and l["href"].startswith(BROWSER_BASE))
+            and not (l["rel"] == "via" and l["href"].startswith(UPSTREAM_YEAR))]
+    items = [l for l in keep if l["rel"] == "item"]
+    other = [l for l in keep if l["rel"] != "item"]
+    doc["links"] = other + generated + items
+
+
+def navigation(rel: str, title: str) -> list[dict]:
+    return [
+        {"rel": "alternate", "href": browser(rel), "type": "text/html",
+         "title": f"{title} in the Portolan data browser"},
+        {"rel": "vcs", "href": REPO, "type": "text/html",
+         "title": "Source repository of this catalog"},
+        {"rel": "issues", "href": f"{REPO}/issues", "type": "text/html",
+         "title": "Report a problem with this catalog"},
+        {"rel": "about", "href": HUMAN, "type": "text/html",
+         "title": "The mirror's page on Source Cooperative"},
+    ]
+
+
+def write_links() -> None:
+    """Navigation links on every catalog and collection, and l2a's upstream links."""
+    root_path = CATALOG / "catalog.json"
+    root = load(root_path)
+    set_links(root, navigation("catalog.json", "This catalog"), {"vcs", "issues", "about"})
+    dump(root_path, root)
+    for cid in ("l2a", "l1b"):
+        path = CATALOG / cid / "collection.json"
+        collection = load(path)
+        generated = navigation(f"{cid}/collection.json", "This collection")
+        if cid == "l2a":
+            # Wyvern has no single L2A collection: it files the scenes in one
+            # collection per year, under its year catalog.
+            years = sorted({
+                link["href"].rsplit("/", 2)[0] + "/collection.json"
+                for item in items_of(CATALOG / cid) for link in item["links"]
+                if link["rel"] == "canonical"
+            })
+            generated += [{"rel": "canonical", "href": f"{UPSTREAM_YEAR}catalog.json",
+                           "type": "application/json",
+                           "title": "Wyvern's year catalog, which files these scenes in one collection per year"}]
+            generated += [{"rel": "via", "href": url, "type": "application/json",
+                           "title": f"Wyvern's {url.rsplit('/', 2)[1]} collection"} for url in years]
+            owned = {"vcs", "issues", "about", "canonical"}
+        else:
+            owned = {"vcs", "issues", "about"}
+        set_links(collection, generated, owned)
+        dump(path, collection)
+
+
+def dump(path: Path, doc: dict) -> None:
+    path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+
+
+LEVEL_LIMITS = {
+    "l2a": [
+        "- Not orthorectified. Wyvern's [processing levels guide]({levels}) says L2A"
+        " has \"the same geometric accuracy as Level-1B\"; see the catalog-wide"
+        " geolocation figure below.",
+        "- Where VIIRS atmospheric data is missing, the correction uses"
+        " \"forecasted atmospheric parameters\" (same guide). The items do not say"
+        " which scenes used the fallback.",
+    ],
+    "l1b": [
+        "- Not atmospherically corrected: radiance includes the atmosphere's"
+        " contribution, so values from scenes under different skies are not"
+        " comparable as surface signal. Use [l2a](../l2a/README.md) for that.",
+        "- Geographic coordinates: pixels are square in degrees, not metres, so"
+        " their ground width shrinks with latitude.",
+        "- {related} of {count} scenes have an L2A twin; the others exist only as"
+        " radiance.",
+    ],
+}
+
+
 def collection_readme(cid: str) -> str:
     collection_dir = CATALOG / cid
     collection = load(collection_dir / "collection.json")
@@ -167,25 +257,19 @@ def collection_readme(cid: str) -> str:
     times = sorted(i["properties"]["datetime"] for i in items)
     styles = [a for a in collection["assets"].values() if "style" in a.get("roles", [])]
     related = sum(1 for i in items for link in i["links"] if link["rel"] == "related")
+    sources = [l for l in collection["links"] if l["rel"] in ("canonical", "via")
+               and "wyvern-odp.com" in l["href"]]
 
     parts = [
         f"# {collection['title']}",
         "",
+        nav_line(f"{cid}/collection.json"),
+        "",
         collection["description"],
         "",
-        f"Open it in the [data browser]({BROWSER}), or read [AGENTS.md](./AGENTS.md)"
-        " for recipes, join keys and quirks.",
-        "",
-        "## What the data shows",
-        "",
-        f"Wyvern builds and flies the Dragonette hyperspectral satellites. Its"
-        f" [Open Data Program]({POST}) gives away a selection of their scenes; the"
-        f" launch post lists \"forests, wildfire events, pivot and row crop fields,"
-        f" coastal bathymetry, open pit mines, solar farms and well sites\" among"
-        f" them. Each scene is a strip about 20 km wide (\"Image Scene Swath Width"
-        f" At Nadir | 20 km (Fixed)\", [product specifications]({SPECS})) at a"
-        f" ground sample distance of 5.2 to 5.3 m (`gsd`), with 23 or 31 narrow"
-        f" bands across the visible and near infrared.",
+        "Read [AGENTS.md](./AGENTS.md) for recipes, join keys and quirks, and the"
+        " [catalog README](../README.md) for what the program is, the files of each"
+        " scene, the license and the limitations every collection shares.",
         "",
         LEVEL_TEXT[cid],
         "",
@@ -214,39 +298,15 @@ def collection_readme(cid: str) -> str:
             " their names.",
             "",
         ]
-
     parts += [
         "## Bands",
         "",
-        f"Dragonette-001 records 23 bands from 503 nm to 799 nm (\"standard VNIR\")."
-        f" Dragonette-002, -003 and -004 record 31 bands from 445 nm to 870 nm"
-        f" (\"extended VNIR\"). Each satellite has its own band centres. Wyvern's"
-        f" [spectral bands page]({BANDS}) says extended VNIR centres \"are within"
-        f" +/- 1 nm from these values\" and that \"Individual satellites have"
-        f" consistent band centre wavelengths\". The table gives the centre"
-        f" wavelength and, in brackets, the full width at half maximum, both in nm,"
-        f" as the item JSON states them for the satellites in this collection.",
+        "Centre wavelength and, in brackets, full width at half maximum, in nm,"
+        " for each satellite in this collection, as its item JSON states them:",
         "",
         band_table(items),
         "",
-        "In the item JSON these are `bands[].eo:center_wavelength` and"
-        " `bands[].eo:full_width_half_max` on the `data` asset, in micrometres."
-        " Band names such as `Band_503nm` encode the centre wavelength, rounded to the nanometre.",
-        "",
-        "## Files per scene",
-        "",
-        table(
-            ["Asset or link", "What it is", "Host"],
-            [
-                ["`data`", "The image: one Cloud Optimized GeoTIFF, one band per wavelength", "wyvern-data.com"],
-                ["`data-mask`", f"[Usable data mask]({MASKS}/usable-data-mask): clear, cloud, haze, cloud shadow (1 = present, 0 = not, 255 = nodata)", "wyvern-data.com"],
-                ["`pixel-quality-mask`", f"[Pixel quality mask]({MASKS}/pixel-quality-mask): one band per image band, 0 = no documented condition, 1 = interpolated, 255 = nodata", "wyvern-data.com"],
-                ["`overview`", "Full-resolution approximate true-colour PNG (not georeferenced)", "wyvern-odp.com"],
-                ["`thumbnail`", "Low-resolution approximate true-colour PNG", "wyvern-odp.com"],
-                ["`alternate` link", "Wyvern's delivery ZIP: the COG and every sidecar file", "wyvern-data.com"],
-                ["`canonical` link", "The same item in Wyvern's own STAC catalog", "wyvern-odp.com"],
-            ],
-        ),
+        "## Size",
         "",
         "Bytes declared in the items' `file:size` (the ZIPs declare none):",
         "",
@@ -281,51 +341,39 @@ def collection_readme(cid: str) -> str:
         "",
         "## Known limitations",
         "",
-        f"- Not orthorectified. Wyvern's guide says L2A has \"the same geometric"
-        f" accuracy as Level-1B\" and the products \"are not orthorectified\". The"
-        f" [product specifications]({SPECS}) give a geolocation accuracy over land"
-        f" of \"25 m to 100 m (Dependent Upon Location)\" (CE90), so expect"
-        f" offsets of several pixels against other imagery.",
-        "- Signal to noise differs by satellite. The same page lists mean SNR"
-        " over all bands of 91:1 (Dragonette-1), 97:1 (-2), 109:1 (-3) and 165:1"
-        " (-4) as \"typical values, not guaranteed minimums\".",
-        "- The scenes are a selection, not a survey: Wyvern chose them. Do not read"
-        " coverage, frequency or absence of scenes as a property of the places.",
-        "- Clouds are in the data. Use `eo:cloud_cover` to filter and the"
-        " `data-mask` to drop cloudy pixels.",
-        "- The `overview` and `thumbnail` PNGs carry no georeferencing.",
-        "- The two band sets differ, so a 23-band and a 31-band scene cannot be"
-        " stacked band for band. Match on wavelength, not band index.",
-        "- wyvern-data.com rate-limits bursts with HTTP 429. See AGENTS.md.",
+    ]
+    parts += [line.format(levels=LEVELS, related=related, count=len(items))
+              for line in LEVEL_LIMITS[cid]]
+    parts += [
         "",
-        LICENSE_SECTION,
+        "The [catalog README](../README.md#known-limitations) lists the limitations"
+        " both collections share: geolocation accuracy, signal to noise, Wyvern's"
+        " choice of scenes, clouds, and the rate limit.",
+        "",
         "## Provenance",
         "",
-        f"The producer is [Wyvern Inc.](https://www.wyvern.space/). The source is"
-        f" Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>, which"
-        f" files the L2A scenes by year and the L1B scenes in one collection, and"
-        f" lists each scene again by application and spectral range."
-        f" [tools/build.py]({REPO}/blob/main/tools/build.py) reads it and writes"
-        f" one item per scene. The imagery is not copied: every asset href points"
-        f" at Wyvern's server. The mirror changes the metadata only:",
-        "",
-        "- `license` is `CC-BY-4.0`, not `proprietary` (see License).",
-        "- STAC 1.1: `eo:bands` and `raster:bands` merge into `bands`, and"
-        " `proj:epsg` becomes `proj:code`.",
-        "- Asset keys are short (`data`, `data-mask`, ...); the upstream titles stay."
-        " The upstream `stac_metadata` asset becomes a `canonical` link and the"
-        " ZIP an `alternate` link.",
-        "- Classification classes get a `title`, and their descriptions name"
-        " \"this band\" rather than the band, so one class list covers every band.",
-        "- Wyvern's application and spectral-range groupings become `keywords`.",
-        "- L1B and L2A items of the same capture link each other with `related`.",
-        f"- The host provider is Portolan Mirrors (contact nissim@radiant.earth);"
-        f" report problems in the [issue tracker]({REPO}/issues).",
+        "Built by [tools/build.py]({repo}/blob/main/tools/build.py) from".format(repo=REPO)
+        + " " + ", ".join(f"[{l['title']}]({l['href']})" for l in sources) + "."
+        " The catalog README lists what the mirror changes in Wyvern's metadata.",
         "",
         f"`updated` on this collection is the last sync, {collection.get('updated', 'not yet set')}.",
         "",
     ]
     return "\n".join(parts)
+
+
+FILES_TABLE = table(
+    ["Asset or link", "What it is", "Host"],
+    [
+        ["`data`", "The image: one Cloud Optimized GeoTIFF, one band per wavelength", "wyvern-data.com"],
+        ["`data-mask`", f"[Usable data mask]({MASKS}/usable-data-mask): clear, cloud, haze, cloud shadow (1 = present, 0 = not, 255 = nodata)", "wyvern-data.com"],
+        ["`pixel-quality-mask`", f"[Pixel quality mask]({MASKS}/pixel-quality-mask): one band per image band, 0 = no documented condition, 1 = interpolated, 255 = nodata", "wyvern-data.com"],
+        ["`overview`", "Full-resolution approximate true-colour PNG (not georeferenced)", "wyvern-odp.com"],
+        ["`thumbnail`", "Low-resolution approximate true-colour PNG", "wyvern-odp.com"],
+        ["`alternate` link", "Wyvern's delivery ZIP: the COG and every sidecar file", "wyvern-data.com"],
+        ["`canonical` link", "The same item in Wyvern's own STAC catalog", "wyvern-odp.com"],
+    ],
+)
 
 
 def root_readme() -> str:
@@ -341,23 +389,50 @@ def root_readme() -> str:
         total += len(items)
         t = c["extent"]["temporal"]["interval"][0]
         rows.append([
-            f"[{c['id']}](./{cdir.name}/README.md)", c["title"], len(items),
-            f"{t[0][:10]} to {t[1][:10]}",
+            f"[{c['id']}]({browser(f'{cdir.name}/collection.json')})", c["title"], len(items),
+            f"{t[0][:10]} to {t[1][:10]}", f"[README](./{cdir.name}/README.md)",
         ])
     return "\n".join([
         f"# {root['title']}",
         "",
+        nav_line("catalog.json"),
+        "",
         root["description"],
         "",
-        f"Browse it in the [data browser]({BROWSER}). The public root is"
-        f" `{PUBLIC}/catalog.json`, and the human-readable page is <{HUMAN}>.",
+        f"The public root is `{PUBLIC}/catalog.json`. Read [AGENTS.md](./AGENTS.md)"
+        " before you query.",
         "",
         "## Collections",
         "",
-        table(["Collection", "Title", "Scenes", "Captured"], rows),
+        table(["Collection", "Title", "Scenes", "Captured", "Docs"], rows),
         "",
-        f"{total} items in all. Read each collection's README for its bands,"
-        " files and limitations, and [AGENTS.md](./AGENTS.md) before you query.",
+        f"{total} items in all.",
+        "",
+        "## What the data shows",
+        "",
+        f"Wyvern builds and flies the Dragonette hyperspectral satellites. Its"
+        f" [Open Data Program]({POST}) gives away a selection of their scenes; the"
+        f" launch post lists \"forests, wildfire events, pivot and row crop fields,"
+        f" coastal bathymetry, open pit mines, solar farms and well sites\" among"
+        f" them. Each scene is a strip about 20 km wide (\"Image Scene Swath Width"
+        f" At Nadir | 20 km (Fixed)\", [product specifications]({SPECS})) at a"
+        f" ground sample distance of 5.2 to 5.3 m (`gsd`), with 23 or 31 narrow"
+        f" bands across the visible and near infrared. Each capture is offered as"
+        f" top-of-atmosphere radiance (L1B), surface reflectance (L2A), or both.",
+        "",
+        f"Dragonette-001 records 23 bands from 503 nm to 799 nm (\"standard VNIR\")."
+        f" Dragonette-002, -003 and -004 record 31 bands from 445 nm to 870 nm"
+        f" (\"extended VNIR\"). Wyvern's [spectral bands page]({BANDS}) says extended"
+        f" VNIR centres \"are within +/- 1 nm from these values\" and that"
+        f" \"Individual satellites have consistent band centre wavelengths\". In the"
+        f" item JSON they are `bands[].eo:center_wavelength` and"
+        f" `bands[].eo:full_width_half_max` on the `data` asset, in micrometres."
+        f" Band names such as `Band_503nm` encode the centre wavelength, rounded to"
+        f" the nanometre. Each collection README tables the bands of its satellites.",
+        "",
+        "Every scene has these files:",
+        "",
+        FILES_TABLE,
         "",
         "## Who should use it",
         "",
@@ -376,14 +451,50 @@ def root_readme() -> str:
         " not a systematic acquisition. The imagery is not orthorectified, so it"
         " is not fit for survey-grade positioning.",
         "",
+        "## Known limitations",
+        "",
+        f"- Not orthorectified. The [product specifications]({SPECS}) give a"
+        f" geolocation accuracy over land of \"25 m to 100 m (Dependent Upon"
+        f" Location)\" (CE90), so expect offsets of several pixels against other"
+        f" imagery.",
+        "- Signal to noise differs by satellite. The same page lists mean SNR"
+        " over all bands of 91:1 (Dragonette-1), 97:1 (-2), 109:1 (-3) and 165:1"
+        " (-4) as \"typical values, not guaranteed minimums\". The items carry no"
+        " per-scene uncertainty.",
+        "- The scenes are a selection, not a survey: Wyvern chose them. Do not read"
+        " coverage, frequency or absence of scenes as a property of the places.",
+        "- Clouds are in the data. Use `eo:cloud_cover` to filter and the"
+        " `data-mask` to drop cloudy pixels.",
+        "- The `overview` and `thumbnail` PNGs carry no georeferencing, and no"
+        " collection has an overview mosaic: the scenes are 20 km strips scattered"
+        " over the world.",
+        "- The two band sets differ, so a 23-band and a 31-band scene cannot be"
+        " stacked band for band. Match on wavelength, not band index.",
+        "- wyvern-data.com rate-limits bursts with HTTP 429. See AGENTS.md.",
+        "",
         LICENSE_SECTION,
         "## Provenance and maintenance",
         "",
-        f"A mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>,"
-        f" maintained in git at <{REPO}>. The imagery stays on Wyvern's servers."
-        " This catalog publishes the STAC, an item index per collection, footprint"
-        " tiles, styles and thumbnails. The repository README says how to rebuild"
-        " and publish it.",
+        f"The producer is [Wyvern Inc.](https://www.wyvern.space/). This is a"
+        f" mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>,"
+        f" which files the L2A scenes by year and the L1B scenes in one collection,"
+        f" and lists each scene again by application and spectral range. It is"
+        f" maintained in git at <{REPO}>, whose README says how to rebuild and"
+        f" publish it and how a daily job follows new scenes. The imagery stays on"
+        f" Wyvern's servers. This catalog publishes the STAC, an item index per"
+        f" collection, footprint tiles, styles and thumbnails, and changes"
+        f" Wyvern's metadata only like this:",
+        "",
+        "- `license` is `CC-BY-4.0`, not `proprietary` (see License).",
+        "- STAC 1.1: `eo:bands` and `raster:bands` merge into `bands`, and"
+        " `proj:epsg` becomes `proj:code`.",
+        "- Asset keys are short (`data`, `data-mask`, ...); the upstream titles stay."
+        " The upstream `stac_metadata` asset becomes a `canonical` link and the"
+        " ZIP an `alternate` link.",
+        "- Classification classes get a `title`, and their descriptions name"
+        " \"this band\" rather than the band, so one class list covers every band.",
+        "- Wyvern's application and spectral-range groupings become `keywords`.",
+        "- L1B and L2A items of the same capture link each other with `related`.",
         "",
         f"Contact: nissim@radiant.earth, or open an issue at <{REPO}/issues>.",
         f"Last sync: {root.get('updated', 'not yet set')}.",
@@ -392,6 +503,7 @@ def root_readme() -> str:
 
 
 def main() -> None:
+    write_links()
     (CATALOG / "README.md").write_text(root_readme())
     for cid in ("l2a", "l1b"):
         (CATALOG / cid / "README.md").write_text(collection_readme(cid))

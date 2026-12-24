@@ -6,7 +6,8 @@
                                         # rewrite item links, extent, summaries
                                         # and updated in each collection.json
     python3 tools/build.py --refresh l2a  # the same, for the named collections
-    python3 tools/build.py --no-data    # item JSON only (what CI runs)
+    python3 tools/build.py --no-data    # item JSON only (what CI runs); deletes stale
+                                        # items.parquet and footprints.pmtiles
 
 Writes, under catalog/ and ignored by git:
 
@@ -326,7 +327,13 @@ def main() -> int:
 
         # Every collection's index and tiles are rebuilt, because a refresh of
         # one collection can change the related links in the other.
-        if not args.no_data:
+        if args.no_data:
+            # The item JSON was just rewritten without the files derived from
+            # it. Remove stale ones, so tools/publish.py refuses to publish
+            # until a full build makes them again.
+            for name in ("items.parquet", "footprints.pmtiles"):
+                (collection_dir / name).unlink(missing_ok=True)
+        else:
             write_parquet(collection_dir, coll_id, items)
             write_pmtiles(collection_dir, coll_id, items)
             stamp_file_fields(collection_dir, collection)

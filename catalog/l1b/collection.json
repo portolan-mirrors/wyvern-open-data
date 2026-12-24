@@ -110,8 +110,8 @@
       "roles": [
         "thumbnail"
       ],
-      "title": "Scene footprints in the default style",
-      "description": "Scene centres and footprints over a basemap, in the default style, rendered by tools/thumbnail.sh.",
+      "title": "Locator map of the six scenes",
+      "description": "Where the six L1B scenes are, as dots coloured by satellite over a world basemap (default style), rendered by tools/thumbnail.sh. The scenes are 20 km strips on three continents, so at this scale the image is a locator map, not a view of the data.",
       "file:size": 297794,
       "file:checksum": "1220d9f406e3115a7ebfef45f183801ba2ffeb01bfbb89831647268c0b2af40ce793"
     },
@@ -195,6 +195,30 @@
         "footprints",
         "centres"
       ]
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/wyvern-open-data/l1b/collection.json",
+      "type": "text/html",
+      "title": "This collection in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/wyvern-open-data",
+      "type": "text/html",
+      "title": "Source repository of this catalog"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/wyvern-open-data/issues",
+      "type": "text/html",
+      "title": "Report a problem with this catalog"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/wyvern-open-data",
+      "type": "text/html",
+      "title": "The mirror's page on Source Cooperative"
     },
     {
       "rel": "item",

@@ -193,7 +193,7 @@ def collect_uploads(config: dict[str, str], root: Path = ROOT) -> list[Upload]:
     return uploads
 
 
-def missing_targets(base: Path, public_base: str = "") -> list[str]:
+def missing_targets(base: Path, public_base: str = "", strict: bool = True) -> list[str]:
     """Relative hrefs of the STAC under base that would not resolve once published.
 
     A target must be a publishable file inside base: collect_uploads skips
@@ -201,6 +201,8 @@ def missing_targets(base: Path, public_base: str = "") -> list[str]:
     must match it, so a stale generated index cannot publish beside new
     metadata. An asset with the archive role is an immutable earlier version
     that lives only in the bucket; it must answer at public_base instead.
+    When strict is false (a dry run), an archive that cannot be checked is
+    reported as a note, not a problem.
     """
     import json
     import urllib.request
@@ -237,7 +239,11 @@ def missing_targets(base: Path, public_base: str = "") -> list[str]:
                     if asset.get("file:size") not in (None, size):
                         problems.append(f"{where} (published archive has {size} bytes)")
                 except Exception as exc:  # noqa: BLE001 - any failure blocks
-                    problems.append(f"{where} (archive not published: {exc})")
+                    if strict:
+                        problems.append(f"{where} (archive not published: {exc})")
+                    else:
+                        print(f"note: could not check {where} in the bucket ({exc}); "
+                              "a confirmed publish will", file=sys.stderr)
                 continue
             if not target.is_file() or not is_publishable(target_rel):
                 problems.append(f"{where} (missing or not publishable)")
@@ -488,7 +494,8 @@ def main() -> int:
         return 1
 
     bucket, prefix = split_s3_uri(config["write_prefix"])
-    missing = missing_targets(ROOT / config["publish_dir"], config["public_base"])
+    missing = missing_targets(ROOT / config["publish_dir"], config["public_base"],
+                              strict=args.confirm)
     if missing:
         # Item JSON, items.parquet and footprints.pmtiles are generated and
         # ignored by git, so a fresh checkout lacks them. Publishing its
