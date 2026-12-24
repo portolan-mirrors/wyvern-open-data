@@ -237,13 +237,19 @@ def fingerprint(doc: dict, membership: list) -> str:
 
 
 def refreshed_digest(collection: dict) -> str:
-    """Digest of the parts of collection.json a refresh writes."""
+    """Digest of the parts of collection.json a refresh writes, and the index.
+
+    A restamp with the same snapshot leaves all of them unchanged; a restored
+    collection.json, or a build from different upstream content, does not.
+    """
     import hashlib
 
     owned = {
+        "updated": collection.get("updated"),
         "extent": collection.get("extent"),
         "summaries": collection.get("summaries"),
-        "items": [l["href"] for l in collection["links"] if l["rel"] == "item"],
+        "items": [l for l in collection["links"] if l["rel"] == "item"],
+        "index": collection.get("assets", {}).get("items", {}).get("file:checksum"),
     }
     return hashlib.sha256(json.dumps(owned, sort_keys=True).encode()).hexdigest()
 
