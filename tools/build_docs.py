@@ -151,6 +151,15 @@ use [l2a](../l2a/README.md) for surface reflectance.""",
 }
 
 
+QUICKSTART_MORE = {
+    "l2a": "[AGENTS.md](./AGENTS.md) has more recipes: band selection by"
+           " wavelength, application keywords, a point search, and reading one"
+           " band window of reflectance from a COG with rasterio.",
+    "l1b": "[AGENTS.md](./AGENTS.md) has more recipes: scenes by satellite and"
+           " band count, and the join to the L2A item of the same capture.",
+}
+
+
 def collection_readme(cid: str) -> str:
     collection_dir = CATALOG / cid
     collection = load(collection_dir / "collection.json")
@@ -254,8 +263,7 @@ def collection_readme(cid: str) -> str:
         "ORDER BY year;",
         "```",
         "",
-        "[AGENTS.md](./AGENTS.md) has more recipes, including reading one band"
-        " window from a COG with rasterio.",
+        QUICKSTART_MORE[cid],
         "",
         "## Maps",
         "",

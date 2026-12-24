@@ -40,6 +40,7 @@ import wyvern  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
+PUBLIC = "https://data.source.coop/portolan-mirrors/wyvern-open-data"
 
 # Mirror collection id -> processing level it holds.
 COLLECTIONS = {"l2a": "L2A", "l1b": "L1B"}
@@ -101,7 +102,8 @@ def summaries(items: list[dict]) -> dict:
 
 def extent(items: list[dict]) -> dict:
     boxes = [i["bbox"] for i in items]
-    times = sorted(i["properties"]["datetime"] for i in items)
+    starts = sorted(i["properties"].get("start_datetime") or i["properties"]["datetime"] for i in items)
+    ends = sorted(i["properties"].get("end_datetime") or i["properties"]["datetime"] for i in items)
     return {
         "spatial": {
             "bbox": [[
@@ -111,7 +113,7 @@ def extent(items: list[dict]) -> dict:
                 max(b[3] for b in boxes),
             ]]
         },
-        "temporal": {"interval": [[times[0], times[-1]]]},
+        "temporal": {"interval": [[starts[0], ends[-1]]]},
     }
 
 
@@ -125,10 +127,29 @@ def item_link(item: dict) -> dict:
     }
 
 
-def write_parquet(collection_dir: Path, items: list[dict]) -> None:
+def absolute_links(item: dict, collection_id: str) -> dict:
+    """The item with its relative link hrefs resolved against its public URL.
+
+    Item JSON keeps relative links. A row of items.parquet sits at another
+    path, where the same relative hrefs would resolve wrongly, so the index
+    carries absolute ones.
+    """
+    import urllib.parse
+
+    base = f"{PUBLIC}/{collection_id}/{item['id']}/{item['id']}.json"
+    out = dict(item)
+    out["links"] = [
+        {**link, "href": urllib.parse.urljoin(base, link["href"])}
+        for link in item["links"]
+    ]
+    return out
+
+
+def write_parquet(collection_dir: Path, collection_id: str, items: list[dict]) -> None:
     import stac_geoparquet.arrow
 
-    ordered = sorted(items, key=lambda i: (i["properties"]["datetime"], i["id"]))
+    rows = [absolute_links(i, collection_id) for i in items]
+    ordered = sorted(rows, key=lambda i: (i["properties"]["datetime"], i["id"]))
     reader = stac_geoparquet.arrow.parse_stac_items_to_arrow(ordered)
     stac_geoparquet.arrow.to_parquet(reader.read_all(), collection_dir / "items.parquet")
 
@@ -208,6 +229,10 @@ def main() -> int:
         help="follow upstream for these collections (all when none are named)",
     )
     parser.add_argument("--no-data", action="store_true")
+    parser.add_argument(
+        "--allow-removal", action="store_true",
+        help="with --refresh: drop listed scenes that upstream no longer serves",
+    )
     args = parser.parse_args()
 
     upstream = wyvern.crawl()
@@ -218,12 +243,6 @@ def main() -> int:
             sys.exit(f"{item_id}: unexpected processing level {level!r}")
         by_level[level][item_id] = (url, doc)
 
-    # Scenes held at both levels, keyed by the id without the level suffix.
-    scenes: dict[str, dict[str, str]] = {}
-    for coll_id, level in COLLECTIONS.items():
-        for item_id in by_level[level]:
-            scenes.setdefault(scene_key(item_id), {})[coll_id] = item_id
-
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     if args.refresh is None:
         refresh: set[str] = set()
@@ -232,40 +251,59 @@ def main() -> int:
         unknown = refresh - set(COLLECTIONS)
         if unknown:
             sys.exit(f"unknown collection(s): {sorted(unknown)}")
+
+    # Phase 1: decide which ids each collection holds, before writing anything.
+    collections: dict[str, dict] = {}
+    selected: dict[str, list[str]] = {}
     status = 0
     for coll_id, level in COLLECTIONS.items():
-        collection_dir = CATALOG / coll_id
-        collection_path = collection_dir / "collection.json"
-        collection = load(collection_path)
+        collection = load(CATALOG / coll_id / "collection.json")
+        collections[coll_id] = collection
         upstream_ids = sorted(by_level[level])
+        listed = listed_ids(collection)
+        missing = sorted(set(listed) - set(upstream_ids))
+        if missing and not (coll_id in refresh and args.allow_removal):
+            # A listed scene that upstream no longer serves is never dropped
+            # silently: it may be an outage, not a withdrawal.
+            print(f"error  {coll_id}: upstream no longer serves {missing}; "
+                  "rerun with --refresh --allow-removal to drop them")
+            status = 1
         if coll_id in refresh:
-            ids = upstream_ids
+            selected[coll_id] = upstream_ids
         else:
-            ids = listed_ids(collection)
-            missing = sorted(set(ids) - set(upstream_ids))
-            if missing:
-                print(f"error  {coll_id}: upstream no longer serves {missing}")
-                status = 1
-                continue
-            new = sorted(set(upstream_ids) - set(ids))
+            selected[coll_id] = listed
+            new = sorted(set(upstream_ids) - set(listed))
             if new:
                 print(f"note   {coll_id}: {len(new)} new upstream item(s) left out; "
                       f"run --refresh to add them: {new[:5]}")
+    if status:
+        return status
+
+    # Captures held at both levels, among the selected ids only, so a related
+    # link never points at an item this build does not write.
+    scenes: dict[str, dict[str, str]] = {}
+    for coll_id, ids in selected.items():
+        for item_id in ids:
+            scenes.setdefault(scene_key(item_id), {})[coll_id] = item_id
+
+    # Phase 2: write the items, then the collection files.
+    for coll_id, level in COLLECTIONS.items():
+        collection_dir = CATALOG / coll_id
+        collection = collections[coll_id]
 
         for old in collection_dir.iterdir():
-            if old.is_dir() and old.name not in ("styles",) and (old / f"{old.name}.json").exists():
+            if old.is_dir() and old.name not in ("styles", "versions") and (old / f"{old.name}.json").exists():
                 shutil.rmtree(old)
 
         items = []
-        for item_id in ids:
+        for item_id in selected[coll_id]:
             url, doc = by_level[level][item_id]
-            related = []
-            for other_coll, other_id in scenes[scene_key(item_id)].items():
-                if other_coll != coll_id:
-                    related.append((
-                        f"../../{other_coll}/{other_id}/{other_id}.json",
-                        f"The same capture at {COLLECTIONS[other_coll]}",
-                    ))
+            related = [
+                (f"../../{other_coll}/{other_id}/{other_id}.json",
+                 f"The same capture at {COLLECTIONS[other_coll]}")
+                for other_coll, other_id in scenes[scene_key(item_id)].items()
+                if other_coll != coll_id
+            ]
             item = wyvern.mirror_item(
                 url, doc, coll_id, keywords_for(upstream["membership"].get(item_id, [])), related
             )
@@ -279,13 +317,14 @@ def main() -> int:
             collection["summaries"] = summaries(items)
             collection["updated"] = now
 
-        # A named refresh rebuilds the data files of those collections only.
-        if not args.no_data and (not args.refresh or coll_id in refresh):
-            write_parquet(collection_dir, items)
+        # Every collection's index and tiles are rebuilt, because a refresh of
+        # one collection can change the related links in the other.
+        if not args.no_data:
+            write_parquet(collection_dir, coll_id, items)
             write_pmtiles(collection_dir, coll_id, items)
             stamp_file_fields(collection_dir, collection)
-        if coll_id in refresh or (not args.no_data and not args.refresh):
-            dump(collection_path, collection)
+        if coll_id in refresh or not args.no_data:
+            dump(collection_dir / "collection.json", collection)
         print(f"ok     {coll_id}: {len(items)} items")
     if refresh:
         root_path = CATALOG / "catalog.json"

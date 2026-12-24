@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The published STAC matches this checkout.
 
-Compares every tracked catalog.json and collection.json, every README.md and
-AGENTS.md, and every style under catalog/ with the object at public_base.
+Compares every tracked JSON and Markdown file under catalog/ (catalog and
+collection JSON, styles, READMEs, agent guides) with the object at
+public_base. Images are not compared.
 Run by the scheduled docs check (QUERY_REMOTE=1); skipped otherwise, because
 it needs the network and a published catalog.
 
@@ -32,9 +33,11 @@ tracked = subprocess.run(
 ).stdout.split()
 
 stale = []
+compared = 0
 for rel in tracked:
     if not rel.endswith((".json", ".md")):
         continue
+    compared += 1
     key = rel.split("/", 1)[1]
     url = f"{PUBLIC}/{key}"
     try:
@@ -50,4 +53,5 @@ if stale:
     print("\n".join(f"error  {s}" for s in stale))
     print("run tools/publish.py --confirm to publish the default branch")
     raise SystemExit(1)
-print(f"OK: {len(tracked)} tracked files checked against {PUBLIC}")
+print(f"OK: {compared} tracked JSON and Markdown files match {PUBLIC} "
+      f"(images not compared)")

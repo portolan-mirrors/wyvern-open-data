@@ -99,7 +99,7 @@ GROUP BY year
 ORDER BY year;
 ```
 
-[AGENTS.md](./AGENTS.md) has more recipes, including reading one band window from a COG with rasterio.
+[AGENTS.md](./AGENTS.md) has more recipes: scenes by satellite and band count, and the join to the L2A item of the same capture.
 
 ## Maps
 
@@ -151,4 +151,4 @@ The producer is [Wyvern Inc.](https://www.wyvern.space/). The source is Wyvern's
 - L1B and L2A items of the same capture link each other with `related`.
 - The host provider is Portolan Mirrors (contact nissim@radiant.earth); report problems in the [issue tracker](https://github.com/portolan-mirrors/wyvern-open-data/issues).
 
-`updated` on this collection is the last sync, 2026-12-24T17:02:12Z.
+`updated` on this collection is the last sync, 2026-12-24T17:10:51Z.

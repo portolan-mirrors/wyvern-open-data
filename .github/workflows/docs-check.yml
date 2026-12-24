@@ -57,7 +57,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Scheduled docs check failed"
-          number=$(gh issue list -R "$REPO" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          number=$(gh issue list -R "$REPO" --state open --search "in:title \"$title\"" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
           if [ "$RESULT" = "success" ]; then
             if [ -n "$number" ]; then
               gh issue close "$number" -R "$REPO" --comment "Passed in $RUN_URL."

@@ -43,4 +43,4 @@ above, and keeps the link to the PDF.
 A mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>, maintained in git at <https://github.com/portolan-mirrors/wyvern-open-data>. The imagery stays on Wyvern's servers. This catalog publishes the STAC, an item index per collection, footprint tiles, styles and thumbnails. The repository README says how to rebuild and publish it.
 
 Contact: nissim@radiant.earth, or open an issue at <https://github.com/portolan-mirrors/wyvern-open-data/issues>.
-Last sync: 2026-12-24T17:02:12Z.
+Last sync: 2026-12-24T17:10:51Z.

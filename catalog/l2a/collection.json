@@ -52,8 +52,8 @@
     "temporal": {
       "interval": [
         [
-          "2024-05-06T06:12:26.170492Z",
-          "2026-10-29T08:26:54.368430Z"
+          "2024-05-06T06:12:23.340109Z",
+          "2026-10-29T08:26:56.278775Z"
         ]
       ]
     }
@@ -104,8 +104,8 @@
       ],
       "title": "Every item as stac-geoparquet",
       "description": "One row per scene, with every item property and asset href, for querying the whole collection with DuckDB or GeoPandas without fetching the item JSON. Rebuilt by tools/build.py from the item JSON, which stays normative.",
-      "file:size": 373535,
-      "file:checksum": "1220795e2a4ef6d8486c9e572d6dd8036c0e291786a080c8c126537fee9b2341b8dd"
+      "file:size": 373829,
+      "file:checksum": "1220547d3f46c0d1f179e824b898c6ccf505cf9ce293ad261b6ae89e73bd88fffdb5"
     },
     "thumbnail": {
       "href": "./thumbnail.png",
@@ -1153,7 +1153,7 @@
       "title": "Dragonette-004 2026-10-29 L2A"
     }
   ],
-  "updated": "2026-12-24T17:02:12Z",
+  "updated": "2026-12-24T17:10:51Z",
   "item_assets": {
     "data": {
       "type": "image/tiff; application=geotiff; profile=cloud-optimized",

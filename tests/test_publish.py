@@ -238,6 +238,11 @@ else:
         )
         os.environ["AWS_CONFIG_FILE"] = str(conf)
         os.environ.pop("AWS_PROFILE", None)
+        # Exported credentials override a named profile (see aws_session), so
+        # keep the maintainer's environment out of the profile checks.
+        saved = {k: os.environ.pop(k) for k in
+                 ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN")
+                 if k in os.environ}
 
         named = aws_session({"profile": "a-profile", "region": "us-west-2"})
         check(named.profile_name == "a-profile", "profile reaches the session")
@@ -254,6 +259,15 @@ else:
 
         empty = aws_session({"profile": "", "region": ""})
         check(empty.profile_name == "default", "an empty profile is no profile")
+
+        os.environ["AWS_ACCESS_KEY_ID"] = "AKIDEXAMPLE"
+        os.environ["AWS_SECRET_ACCESS_KEY"] = "example"
+        exported = aws_session({"profile": "a-profile", "region": "us-west-2"})
+        check(exported.profile_name == "default",
+              "exported credentials take precedence over a named profile")
+        for key in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+            os.environ.pop(key, None)
+        os.environ.update(saved)
 
 # Reporting happens once, at the very end of the file, so every check below
 # is covered too.

@@ -193,6 +193,31 @@ def collect_uploads(config: dict[str, str], root: Path = ROOT) -> list[Upload]:
     return uploads
 
 
+def missing_targets(base: Path) -> list[str]:
+    """Relative link and asset hrefs of the STAC under base that resolve to nothing."""
+    import json
+
+    missing = []
+    for path in sorted(base.rglob("*.json")):
+        rel = path.relative_to(base)
+        if any(part.startswith(".") for part in rel.parts) or "styles" in rel.parts:
+            continue
+        try:
+            doc = json.loads(path.read_text())
+        except ValueError:
+            continue
+        if not isinstance(doc, dict) or doc.get("type") not in {"Catalog", "Collection", "Feature"}:
+            continue
+        hrefs = [link.get("href", "") for link in doc.get("links", [])]
+        hrefs += [asset.get("href", "") for asset in (doc.get("assets") or {}).values()]
+        for href in hrefs:
+            if not href or "://" in href or href.startswith(("#", "mailto:")):
+                continue
+            if not (path.parent / href).resolve().exists():
+                missing.append(f"{rel}: {href}")
+    return missing
+
+
 def md5(path: Path) -> str:
     digest = hashlib.md5()  # noqa: S324 - matches S3 ETag, not a security use
     with path.open("rb") as handle:
@@ -427,6 +452,18 @@ def main() -> int:
         return 1
 
     bucket, prefix = split_s3_uri(config["write_prefix"])
+    missing = missing_targets(ROOT / config["publish_dir"])
+    if missing:
+        # Item JSON, items.parquet and footprints.pmtiles are generated and
+        # ignored by git, so a fresh checkout lacks them. Publishing its
+        # metadata would point readers at objects that are not there.
+        print("refusing to publish: these local targets are missing "
+              "(run tools/build.py first):", file=sys.stderr)
+        for line in missing[:20]:
+            print(f"  {line}", file=sys.stderr)
+        if len(missing) > 20:
+            print(f"  ... and {len(missing) - 20} more", file=sys.stderr)
+        return 1
     uploads = collect_uploads(config)
     if not uploads:
         print(f"nothing under {config['publish_dir']}/ to publish",

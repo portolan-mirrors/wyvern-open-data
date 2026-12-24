@@ -73,36 +73,56 @@ def main() -> int:
     if not rows:
         sys.exit("no items under catalog/; run tools/build.py first")
 
+    # Measurements survive an interrupted run: earlier results come from the
+    # CSV and from the checkpoint a run in progress appends to, and the CSV
+    # is replaced only once the new one is complete.
+    checkpoint = args.out.with_suffix(args.out.suffix + ".partial")
     done = {}
-    if args.out.exists():
-        with args.out.open() as handle:
-            for row in csv.DictReader(handle):
-                if row["status"] == "200":
-                    done[row["href"]] = row
+    for source in (args.out, checkpoint):
+        if source.exists():
+            with source.open() as handle:
+                for row in csv.DictReader(handle):
+                    if row["status"] == "200" and row["content_length"]:
+                        done[row["href"]] = row
 
-    with args.out.open("w", newline="") as handle:
+    header = ["item", "asset", "href", "status", "content_length", "file_size"]
+    fresh = not checkpoint.exists()
+    with checkpoint.open("a", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["item", "asset", "href", "status", "content_length", "file_size"])
+        if fresh:
+            writer.writerow(header)
         for count, (item_id, key, href, declared) in enumerate(rows, 1):
-            if href in done:
-                prior = done[href]
-                writer.writerow([item_id, key, href, prior["status"], prior["content_length"], declared])
-                continue
-            if args.only and key != args.only:
-                writer.writerow([item_id, key, href, "", "", declared])
+            if href in done or (args.only and key != args.only):
                 continue
             status, length = head(href, args.pause)
             writer.writerow([item_id, key, href, status, length, declared])
             handle.flush()
+            if status == 200 and length:
+                done[href] = {"status": "200", "content_length": str(length)}
             if count % 50 == 0:
                 print(f"{count}/{len(rows)}", file=sys.stderr, flush=True)
             time.sleep(args.pause)
 
-    with args.out.open() as handle:
-        table = list(csv.DictReader(handle))
-    ok = [r for r in table if r["status"] == "200" and r["content_length"]]
+    table = []
+    for item_id, key, href, declared in rows:
+        prior = done.get(href, {})
+        table.append({
+            "item": item_id, "asset": key, "href": href,
+            "status": prior.get("status", ""),
+            "content_length": prior.get("content_length", ""),
+            "file_size": "" if declared is None else str(declared),
+        })
+    tmp = args.out.with_suffix(args.out.suffix + ".tmp")
+    with tmp.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=header)
+        writer.writeheader()
+        writer.writerows(table)
+    tmp.replace(args.out)
+    checkpoint.unlink()
+
     if args.only:
         table = [r for r in table if r["asset"] == args.only]
+    ok = [r for r in table if r["status"] == "200" and r["content_length"]]
     total = sum(int(r["content_length"]) for r in ok)
     mismatch = [
         r for r in ok if r["file_size"] and int(r["file_size"]) != int(r["content_length"])
