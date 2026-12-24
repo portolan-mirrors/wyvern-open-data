@@ -144,4 +144,4 @@ The [catalog README](../README.md#known-limitations) lists the limitations both 
 
 Built by [tools/build.py](https://github.com/portolan-mirrors/wyvern-open-data/blob/main/tools/build.py) from [Wyvern's year catalog, which files these scenes in one collection per year](https://wyvern-odp.com/year/catalog.json), [Wyvern's 2024 collection](https://wyvern-odp.com/year/2024/collection.json), [Wyvern's 2025 collection](https://wyvern-odp.com/year/2025/collection.json), [Wyvern's 2026 collection](https://wyvern-odp.com/year/2026/collection.json). The catalog README lists what the mirror changes in Wyvern's metadata.
 
-`updated` on this collection is the last sync, 2026-12-24T17:31:09Z.
+`updated` on this collection is the last sync, 2026-12-24T17:32:29Z.

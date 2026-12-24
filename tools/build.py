@@ -267,7 +267,8 @@ def read_built_state() -> dict[str, dict[str, str]]:
     return out
 
 
-def write_built_state(upstream: dict, selected: dict[str, list[str]], refresh: set[str]) -> None:
+def write_built_state(upstream: dict, selected: dict[str, list[str]], refresh: set[str],
+                      built: dict[str, dict[str, str]]) -> None:
     """Fingerprints of exactly the upstream items this build wrote.
 
     tools/sync.py --record takes the state from here, so it can only record
@@ -275,11 +276,11 @@ def write_built_state(upstream: dict, selected: dict[str, list[str]], refresh: s
     collection whose metadata (summaries, extent) was not refreshed keeps
     earlier fingerprints, so an upstream edit there stays pending: those of
     the previous build if its refreshed metadata is still in collection.json
-    (a restamp after a refresh), else those of the last recorded sync.
+    (a restamp after a refresh) when this build started, else those of the
+    last recorded sync.
     """
     recorded_path = ROOT / "state" / "upstream.json"
     recorded = json.loads(recorded_path.read_text()) if recorded_path.exists() else {}
-    built = read_built_state()
     entries = {}
     for cid, ids in selected.items():
         if cid in refresh:
@@ -327,6 +328,10 @@ def main() -> int:
         unknown = refresh - set(COLLECTIONS)
         if unknown:
             sys.exit(f"unknown collection(s): {sorted(unknown)}")
+
+    # The previous build's record, checked against collection.json before
+    # this build rewrites it.
+    built_before = read_built_state()
 
     # Phase 1: decide which ids each collection holds, before writing anything.
     collections: dict[str, dict] = {}
@@ -411,7 +416,7 @@ def main() -> int:
         if coll_id in refresh or not args.no_data:
             dump(collection_dir / "collection.json", collection)
         print(f"ok     {coll_id}: {len(items)} items")
-    write_built_state(upstream, selected, refresh)
+    write_built_state(upstream, selected, refresh, built_before)
     if refresh:
         root_path = CATALOG / "catalog.json"
         root = load(root_path)
