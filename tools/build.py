@@ -236,17 +236,23 @@ def fingerprint(doc: dict, membership: list) -> str:
     return hashlib.sha256(blob).hexdigest()
 
 
-def write_built_state(upstream: dict, selected: dict[str, list[str]]) -> None:
+def write_built_state(upstream: dict, selected: dict[str, list[str]], refresh: set[str]) -> None:
     """Fingerprints of exactly the upstream items this build wrote.
 
     tools/sync.py --record takes the state from here, so it can only record
     what the catalog holds, even if upstream changed since the build.
     """
-    state = {
-        cid: {i: fingerprint(upstream["items"][i][1], upstream["membership"].get(i, []))
-              for i in ids}
-        for cid, ids in selected.items()
-    }
+    # A collection whose metadata (summaries, extent) was not refreshed keeps
+    # its recorded fingerprints, so an upstream edit there stays pending.
+    previous_path = ROOT / "state" / "upstream.json"
+    previous = json.loads(previous_path.read_text()) if previous_path.exists() else {}
+    state = {}
+    for cid, ids in selected.items():
+        if cid in refresh:
+            state[cid] = {i: fingerprint(upstream["items"][i][1], upstream["membership"].get(i, []))
+                          for i in ids}
+        else:
+            state[cid] = {i: previous.get(cid, {}).get(i, "unrecorded") for i in ids}
     BUILT_STATE.parent.mkdir(exist_ok=True)
     BUILT_STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
 
@@ -368,7 +374,7 @@ def main() -> int:
         if coll_id in refresh or not args.no_data:
             dump(collection_dir / "collection.json", collection)
         print(f"ok     {coll_id}: {len(items)} items")
-    write_built_state(upstream, selected)
+    write_built_state(upstream, selected, refresh)
     if refresh:
         root_path = CATALOG / "catalog.json"
         root = load(root_path)

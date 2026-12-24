@@ -121,9 +121,16 @@ the publishing environment above and the thumbnail renderer (a chiitiler
 checkout and the portolan-thumbnails skill, as in `sync.yml`):
 
 ```bash
-CHIITILER=~/chiitiler SKILL=~/portolan-skills/skills/portolan-thumbnails \
-  python3 tools/sync.py --allow-removal --publish
+eval "$(source-coop creds --format env)"
+env -u AWS_PROFILE \
+  PUBLISH_WRITE_PREFIX=s3://portolan-mirrors/wyvern-open-data \
+  PUBLISH_ENDPOINT_URL=https://data.source.coop \
+  CHIITILER=~/chiitiler SKILL=~/portolan-skills/skills/portolan-thumbnails \
+  ~/.local/share/uv/tools/portolan-cli/bin/python tools/sync.py --allow-removal --publish
 ```
+
+Every step it runs (build, gates, publish) inherits that environment and
+interpreter.
 
 `--publish` refuses to start without the renderer. It archives the outgoing index, rebuilds, checks the styles, renders
 the thumbnails, regenerates the READMEs, runs the gates, publishes the archive

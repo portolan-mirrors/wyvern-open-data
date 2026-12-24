@@ -126,10 +126,19 @@ jobs:
           cp "$RUNNER_TEMP/state.json" state/upstream.json
           git status --porcelain -- catalog state | cut -c4- > changed.txt
           tar -czf sync-changes.tgz -T changed.txt
+          # The whole publish directory, generated files and archived
+          # versions included: what a recovery publishes if this run fails
+          # part-way through the upload. A few MB; no imagery.
+          tar -czf publish-dir.tgz catalog
       - uses: actions/upload-artifact@v4
         with:
           name: sync-changes
           path: sync-changes.tgz
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: publish-dir
+          path: publish-dir.tgz
           retention-days: 30
 
       # The org-wide role whose trust policy admits every portolan-mirrors
@@ -220,7 +229,7 @@ jobs:
 
           Find the first failed step in the run:
           - Before \"Publish the archived versions\": nothing reached the bucket. The next run retries.
-          - \"Publish the archived versions\" or \"Publish\": the bucket may be partly updated, and the next run stops at the index checksum check. Check out the run's commit, extract its sync-changes artifact over it (tar -xzf sync-changes.tgz), rebuild with tools/build.py, finish the upload with tools/publish.py --confirm (README, Publishing), then commit the extracted files.
+          - \"Publish the archived versions\" or \"Publish\": the bucket may be partly updated. Do not rebuild from upstream. Check out the run's commit, extract its publish-dir artifact over it (tar -xzf publish-dir.tgz), run tools/publish.py --confirm --include '*/versions/*' and then tools/publish.py --confirm (README, Publishing), extract the sync-changes artifact, and commit those files. The next run then starts from the published state.
           - \"commit\" (push rejected because main moved): extract the artifact onto main, review the diff against the newer edits, commit and push.
           - After \"Publish\": the bucket and git are in step; fix the failing check."
           fi

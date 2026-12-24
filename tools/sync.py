@@ -68,6 +68,7 @@ from build import COLLECTIONS, multihash  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "catalog"
 STATE = ROOT / "state" / "upstream.json"
+PENDING = ROOT / ".build" / "published"
 PUBLIC = "https://data.source.coop/portolan-mirrors/wyvern-open-data"
 PYTHON = sys.executable
 
@@ -118,7 +119,9 @@ def working_checksum(cid: str) -> str | None:
 
 def fetch_published_index(cid: str, dest: Path) -> bool:
     """Download the published items.parquet, verified. False if none is published."""
-    expected = {c for c in (committed_checksum(cid), working_checksum(cid)) if c}
+    pending = PENDING / f"{cid}.sha"
+    expected = {c for c in (committed_checksum(cid), working_checksum(cid),
+                            pending.read_text().strip() if pending.exists() else None) if c}
     try:
         with urllib.request.urlopen(f"{PUBLIC}/{cid}/items.parquet", timeout=120) as response:
             dest.write_bytes(response.read())
@@ -134,6 +137,10 @@ def fetch_published_index(cid: str, dest: Path) -> bool:
             f"error  {cid}: the published items.parquet does not match collection.json's "
             "file:checksum. Something outside this repository wrote to the bucket; stop."
         )
+    # Remember the verified published index until a publish replaces it, so
+    # a failed rebuild that rewrote collection.json can be rerun.
+    PENDING.mkdir(parents=True, exist_ok=True)
+    pending.write_text(multihash(dest) + "\n")
     return True
 
 
@@ -320,6 +327,8 @@ def rebuild(args, upstream: dict, new_state: dict, due: list[str], work: Path) -
     run(PYTHON, "tests/run_all.py")
     run(PYTHON, "tools/publish.py", "--confirm", "--include", "*/versions/*")
     run(PYTHON, "tools/publish.py", "--confirm")
+    for cid in COLLECTIONS:
+        (PENDING / f"{cid}.sha").unlink(missing_ok=True)
     write_state(new_state)
     print("+ QUERY_REMOTE=1 tests/test_queries.py", flush=True)
     subprocess.run(
