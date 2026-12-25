@@ -159,9 +159,11 @@ def write_parquet(collection_dir: Path, collection_id: str, items: list[dict]) -
 
 # The columns of footprints.parquet, in order, with their Arrow types. The
 # collection.json "footprints" asset documents them in table:columns.
+# datetime is a UTC timestamp and keywords a list, as in items.parquet; the
+# tiles carry both as strings, because vector tiles have no such types.
 FOOTPRINT_COLUMNS = {
-    "id": "string", "datetime": "string", "year": "int32", "platform": "string", "band_count": "int32",
-    "spectral_range": "string", "eo:cloud_cover": "float64", "view:off_nadir": "float64", "keywords": "string",
+    "id": "string", "datetime": "timestamp", "year": "int32", "platform": "string", "band_count": "int32",
+    "spectral_range": "string", "eo:cloud_cover": "float64", "view:off_nadir": "float64", "keywords": "list",
 }
 
 
@@ -179,7 +181,17 @@ def write_footprints_parquet(collection_dir: Path, items: list[dict]) -> None:
     feats = [footprint_feature(i, i["geometry"]) for i in
              sorted(items, key=lambda i: (i["properties"]["datetime"], i["id"]))]
     geoms = [shape(f["geometry"]) for f in feats]
-    columns = {name: pa.array([f["properties"].get(name) for f in feats], type=getattr(pa, kind)())
+    arrow = {"timestamp": pa.timestamp("us", tz="UTC"), "list": pa.list_(pa.string())}
+
+    def value(feat: dict, name: str, kind: str):
+        v = feat["properties"].get(name)
+        if kind == "timestamp":
+            return dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
+        if kind == "list":
+            return [k.strip() for k in v.split(",") if k.strip()] if v else []
+        return v
+
+    columns = {name: pa.array([value(f, name, kind) for f in feats], type=arrow.get(kind) or getattr(pa, kind)())
                for name, kind in FOOTPRINT_COLUMNS.items()}
     columns["geometry"] = pa.array([g.wkb for g in geoms], type=pa.binary())
     bounds = [g.bounds for g in geoms]

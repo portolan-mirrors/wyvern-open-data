@@ -24,7 +24,7 @@ CATALOG = ROOT / "catalog"
 sys.path.insert(0, str(ROOT / "tools"))
 errors: list[str] = []
 
-ARROW_TO_TABLE = {"string": "string", "int32": "int32", "float64": "double"}
+ARROW_TO_TABLE = {"string": "string", "int32": "int32", "float64": "double", "timestamp": "timestamp", "list": "array"}
 
 try:
     import build
@@ -77,6 +77,8 @@ else:
         errors.append(f"writer: {len(rows)} rows for {len(items)} items")
     if [r["id"] for r in rows] != ["scene-1", "scene-2", "scene-3"]:
         errors.append(f"writer: rows not in datetime order: {[r['id'] for r in rows]}")
+    if rows and (rows[0]["keywords"] != ["a", "b"] or rows[0]["datetime"].isoformat() != "2024-02-01T00:00:00+00:00"):
+        errors.append(f"writer: keywords or datetime not typed: {rows[0]['keywords']!r} {rows[0]['datetime']!r}")
     if rows and rows[1]["eo:cloud_cover"] is not None:
         errors.append("writer: a missing cloud cover was not kept as null")
     bounds = {i["id"]: dict(zip(("xmin", "ymin", "xmax", "ymax"), shape(i["geometry"]).bounds)) for i in items}

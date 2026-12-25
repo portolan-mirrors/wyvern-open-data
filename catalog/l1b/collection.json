@@ -137,8 +137,8 @@
         },
         {
           "name": "datetime",
-          "type": "string",
-          "description": "Acquisition time, UTC, ISO 8601 (the item's datetime)."
+          "type": "timestamp",
+          "description": "Acquisition time, UTC (the item's datetime)."
         },
         {
           "name": "year",
@@ -172,8 +172,8 @@
         },
         {
           "name": "keywords",
-          "type": "string",
-          "description": "Wyvern's Open Data Program groupings for the scene, comma-separated."
+          "type": "array",
+          "description": "Wyvern's Open Data Program groupings for the scene, as a list of strings; empty where Wyvern files the scene in none."
         },
         {
           "name": "geometry",
@@ -186,8 +186,8 @@
           "description": "Footprint bounding box (xmin, ymin, xmax, ymax), the GeoParquet covering column."
         }
       ],
-      "file:size": 14630,
-      "file:checksum": "1220e341e698d008700eeb9bcb73d697d9ba1ecaacd29a2b5520c4c9c354def12864"
+      "file:size": 14668,
+      "file:checksum": "12200a0eae0844086ac7c19fd38fa80b073f74d89dc6cc36be6f3f425600fd81fd20"
     },
     "thumbnail": {
       "href": "./thumbnail.png",
