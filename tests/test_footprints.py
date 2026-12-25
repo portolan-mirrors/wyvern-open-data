@@ -53,7 +53,7 @@ for cid in ("l2a", "l1b"):
 
 try:
     import pyarrow.parquet as pq
-    import shapely  # noqa: F401
+    from shapely.geometry import shape
 except ImportError:
     print("note: pyarrow or shapely is not installed; write_footprints_parquet not exercised")
 else:
@@ -79,9 +79,9 @@ else:
         errors.append(f"writer: rows not in datetime order: {[r['id'] for r in rows]}")
     if rows and rows[1]["eo:cloud_cover"] is not None:
         errors.append("writer: a missing cloud cover was not kept as null")
+    bounds = {i["id"]: dict(zip(("xmin", "ymin", "xmax", "ymax"), shape(i["geometry"]).bounds)) for i in items}
     for r in rows:
-        x = float(r["id"].split("-")[1])
-        if r["bbox"] != {"xmin": x, "ymin": 0.0, "xmax": x + 1, "ymax": 2.0}:
+        if r["bbox"] != bounds[r["id"]]:
             errors.append(f"writer: {r['id']} bbox {r['bbox']} is not its footprint's bounds")
     covering = geo["columns"]["geometry"].get("covering", {}).get("bbox", {})
     if any(path != ["bbox", k] for k, path in covering.items()) or len(covering) != 4:
