@@ -70,7 +70,7 @@ above, and keeps the link to the PDF.
 
 ## Provenance and maintenance
 
-The producer is [Wyvern Inc.](https://www.wyvern.space/). This is a mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>, which files the L2A scenes by year and the L1B scenes in one collection, and lists each L2A scene again by spectral range and most by application. It is maintained in git at <https://github.com/portolan-mirrors/wyvern-open-data>, whose README says how to rebuild and publish it and how a daily job follows new scenes. The imagery stays on Wyvern's servers. This catalog publishes the STAC, an item index per collection, footprint tiles, styles and thumbnails, and changes Wyvern's metadata only like this:
+The producer is [Wyvern Inc.](https://www.wyvern.space/). This is a mirror of Wyvern's STAC catalog at <https://wyvern-odp.com/catalog.json>, which files the L2A scenes by year and the L1B scenes in one collection, and lists each L2A scene again by spectral range and most by application. It is maintained in git at <https://github.com/portolan-mirrors/wyvern-open-data>, whose README says how to rebuild and publish it and how a daily job follows new scenes. The imagery stays on Wyvern's servers. This catalog publishes the STAC, an item index per collection, the scene footprints as GeoParquet and as vector tiles, styles and thumbnails, and changes Wyvern's metadata only like this:
 
 - `license` is `CC-BY-4.0`, not `proprietary` (see License).
 - STAC 1.1: `eo:bands` and `raster:bands` merge into `bands`, and `proj:epsg` becomes `proj:code`.

@@ -151,7 +151,7 @@
         {
           "name": "platform",
           "type": "string",
-          "description": "Satellite, for example dragonette-001."
+          "description": "Satellite, as Wyvern writes it, for example Dragonette-001."
         },
         {
           "name": "band_count",

@@ -501,7 +501,8 @@ def root_readme() -> str:
         f" maintained in git at <{REPO}>, whose README says how to rebuild and"
         f" publish it and how a daily job follows new scenes. The imagery stays on"
         f" Wyvern's servers. This catalog publishes the STAC, an item index per"
-        f" collection, footprint tiles, styles and thumbnails, and changes"
+        f" collection, the scene footprints as GeoParquet and as vector tiles,"
+        f" styles and thumbnails, and changes"
         f" Wyvern's metadata only like this:",
         "",
         "- `license` is `CC-BY-4.0`, not `proprietary` (see License).",

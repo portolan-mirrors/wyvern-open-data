@@ -12,7 +12,8 @@ free hyperspectral scenes from Wyvern's Dragonette satellites under CC BY 4.0.
 
 The imagery is linked in place on Wyvern's servers and never copied. The
 bucket holds STAC 1.1 item JSON, a stac-geoparquet `items.parquet` per
-collection, scene footprints as PMTiles, styles, thumbnails and docs.
+collection, scene footprints as GeoParquet and PMTiles, styles, thumbnails and
+docs.
 
 ## Layout
 

@@ -2,7 +2,7 @@
 #
 # Everything under publish_dir is synced 1:1 to write_prefix. That includes
 # the files tools/build.py generates under catalog/ (item JSON, items.parquet,
-# footprints.pmtiles), which git ignores. The imagery itself is never copied:
+# footprints.parquet, footprints.pmtiles), which git ignores. The imagery itself is never copied:
 # the items link Wyvern's COGs on wyvern-data.com.
 
 # The S3 URI uploads are written to: the real bucket behind Source
