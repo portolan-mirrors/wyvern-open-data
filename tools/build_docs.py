@@ -348,6 +348,8 @@ def collection_readme(cid: str) -> str:
         " (layer `footprints`) and a centre point (layer `centres`) with the"
         " properties `id`, `datetime`, `year`, `platform`, `band_count`,"
         " `spectral_range`, `eo:cloud_cover`, `view:off_nadir` and `keywords`."
+        " [footprints.parquet](./footprints.parquet) holds the same footprints and"
+        " properties as GeoParquet, one row per scene."
         " The styles draw the centres below zoom 7 and the footprints from zoom 5:",
         "",
     ]

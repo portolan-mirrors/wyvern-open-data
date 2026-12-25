@@ -7,12 +7,14 @@
                                         # and updated in each collection.json
     python3 tools/build.py --refresh l2a  # the same, for the named collections
     python3 tools/build.py --no-data    # item JSON only (what CI runs); deletes stale
-                                        # items.parquet and footprints.pmtiles
+                                        # items.parquet, footprints.parquet and .pmtiles
 
 Writes, under catalog/ and ignored by git:
 
 - ``<collection>/<item id>/<item id>.json``: one mirror item per scene
 - ``<collection>/items.parquet``: every item as stac-geoparquet
+- ``<collection>/footprints.parquet``: the footprints and attributes the
+  PMTiles draw, as GeoParquet (the data asset the PMTiles render).
 - ``<collection>/footprints.pmtiles``: scene footprints and centres as
   vector tiles, for the styles in ``<collection>/styles/``
 
@@ -153,6 +155,44 @@ def write_parquet(collection_dir: Path, collection_id: str, items: list[dict]) -
     ordered = sorted(rows, key=lambda i: (i["properties"]["datetime"], i["id"]))
     reader = stac_geoparquet.arrow.parse_stac_items_to_arrow(ordered)
     stac_geoparquet.arrow.to_parquet(reader.read_all(), collection_dir / "items.parquet")
+
+
+# The columns of footprints.parquet, in order, with their Arrow types. The
+# collection.json "footprints" asset documents them in table:columns.
+FOOTPRINT_COLUMNS = {
+    "id": "string", "datetime": "string", "year": "int32", "platform": "string", "band_count": "int32",
+    "spectral_range": "string", "eo:cloud_cover": "float64", "view:off_nadir": "float64", "keywords": "string",
+}
+
+
+def write_footprints_parquet(collection_dir: Path, items: list[dict]) -> None:
+    """footprints.parquet: the polygons and attributes footprints.pmtiles draws.
+
+    The GeoParquet the PMTiles render (PORTO-FMT-062), one row per scene in
+    the order of items.parquet: GeoParquet 1.1, WKB, with a bbox covering
+    column.
+    """
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from shapely.geometry import shape
+
+    feats = [footprint_feature(i, i["geometry"]) for i in
+             sorted(items, key=lambda i: (i["properties"]["datetime"], i["id"]))]
+    geoms = [shape(f["geometry"]) for f in feats]
+    columns = {name: pa.array([f["properties"].get(name) for f in feats], type=getattr(pa, kind)())
+               for name, kind in FOOTPRINT_COLUMNS.items()}
+    columns["geometry"] = pa.array([g.wkb for g in geoms], type=pa.binary())
+    bounds = [g.bounds for g in geoms]
+    columns["bbox"] = pa.StructArray.from_arrays(
+        [pa.array([b[k] for b in bounds], type=pa.float64()) for k in range(4)],
+        names=["xmin", "ymin", "xmax", "ymax"])
+    extent = [min(b[0] for b in bounds), min(b[1] for b in bounds),
+              max(b[2] for b in bounds), max(b[3] for b in bounds)] if bounds else []
+    geo = {"version": "1.1.0", "primary_column": "geometry", "columns": {"geometry": {
+        "encoding": "WKB", "geometry_types": sorted({g.geom_type for g in geoms}), "bbox": extent,
+        "covering": {"bbox": {k: ["bbox", k] for k in ("xmin", "ymin", "xmax", "ymax")}}}}}
+    table = pa.table(columns).replace_schema_metadata({"geo": json.dumps(geo)})
+    pq.write_table(table, collection_dir / "footprints.parquet", compression="zstd")
 
 
 def footprint_feature(item: dict, geometry: dict) -> dict:
@@ -412,10 +452,11 @@ def main() -> int:
             # The item JSON was just rewritten without the files derived from
             # it. Remove stale ones, so tools/publish.py refuses to publish
             # until a full build makes them again.
-            for name in ("items.parquet", "footprints.pmtiles"):
+            for name in ("items.parquet", "footprints.parquet", "footprints.pmtiles"):
                 (collection_dir / name).unlink(missing_ok=True)
         else:
             write_parquet(collection_dir, coll_id, items)
+            write_footprints_parquet(collection_dir, items)
             write_pmtiles(collection_dir, coll_id, items)
             stamp_file_fields(collection_dir, collection)
         if coll_id in refresh or not args.no_data:

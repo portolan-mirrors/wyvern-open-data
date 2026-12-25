@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
-    "https://stac-extensions.github.io/classification/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/classification/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json"
   ],
   "id": "l2a",
   "title": "Wyvern L2A surface reflectance scenes",
@@ -106,6 +107,90 @@
       "description": "One row per scene, with every item property and asset href, for querying the whole collection with DuckDB or GeoPandas without fetching the item JSON. Rebuilt by tools/build.py from the item JSON, which stays normative.",
       "file:size": 403896,
       "file:checksum": "12205bc671cf9247e6c4edd449076c289290bb445d17ea7c11db3d5988c3df02f5bd"
+    },
+    "pmtiles": {
+      "href": "./footprints.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "roles": [
+        "visual"
+      ],
+      "title": "Scene footprints and centres (vector tiles)",
+      "description": "Each scene's footprint (layer footprints) and one point per scene (layer centres), for the styles below; the default style draws them.",
+      "pmtiles:layers": [
+        "footprints",
+        "centres"
+      ],
+      "file:size": 1949291,
+      "file:checksum": "122008bd2d047418faf296dbbf58363ce139a43efc6944dfcac28ac6354b798689ec"
+    },
+    "footprints": {
+      "href": "./footprints.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "data"
+      ],
+      "title": "Scene footprints and attributes (GeoParquet)",
+      "description": "One row per scene: the polygon and attributes footprints.pmtiles draws. Use items.parquet for the full item metadata.",
+      "table:primary_geometry": "geometry",
+      "table:columns": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Item id, Wyvern's scene id. Joins to items.parquet id."
+        },
+        {
+          "name": "datetime",
+          "type": "string",
+          "description": "Acquisition time, UTC, ISO 8601 (the item's datetime)."
+        },
+        {
+          "name": "year",
+          "type": "int32",
+          "description": "Year of acquisition, UTC, which the by-year style matches on."
+        },
+        {
+          "name": "platform",
+          "type": "string",
+          "description": "Satellite, for example dragonette-001."
+        },
+        {
+          "name": "band_count",
+          "type": "int32",
+          "description": "Number of spectral bands in the scene's data COG."
+        },
+        {
+          "name": "spectral_range",
+          "type": "string",
+          "description": "Extended VNIR for 31-band scenes, Standard VNIR otherwise."
+        },
+        {
+          "name": "eo:cloud_cover",
+          "type": "double",
+          "description": "Wyvern's eo:cloud_cover, percent; null where Wyvern gives none."
+        },
+        {
+          "name": "view:off_nadir",
+          "type": "double",
+          "description": "Wyvern's view:off_nadir, degrees, rounded to 0.01."
+        },
+        {
+          "name": "keywords",
+          "type": "string",
+          "description": "Wyvern's Open Data Program groupings for the scene, comma-separated."
+        },
+        {
+          "name": "geometry",
+          "type": "geometry",
+          "description": "Wyvern's scene footprint polygon, WGS 84."
+        },
+        {
+          "name": "bbox",
+          "type": "struct",
+          "description": "Footprint bounding box (xmin, ymin, xmax, ymax), the GeoParquet covering column."
+        }
+      ],
+      "file:size": 141103,
+      "file:checksum": "1220a8d1f343e656d4ad1dd3c29c6fd67b035df23828152bf8d7f5a392c725678e17"
     },
     "thumbnail": {
       "href": "./thumbnail.png",

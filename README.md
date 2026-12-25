@@ -18,9 +18,9 @@ collection, scene footprints as PMTiles, styles, thumbnails and docs.
 
 | Path | What it is |
 |---|---|
-| `catalog/` | The published tree. Tracked: catalog and collection JSON, `AGENTS.md`, styles, thumbnails, logo. Generated and ignored: item JSON, `items.parquet`, `footprints.pmtiles`, `versions/` |
+| `catalog/` | The published tree. Tracked: catalog and collection JSON, `AGENTS.md`, styles, thumbnails, logo. Generated and ignored: item JSON, `items.parquet`, `footprints.parquet`, `footprints.pmtiles`, `versions/` |
 | `tools/wyvern.py` | Reads Wyvern's STAC and turns an upstream item into a mirror item |
-| `tools/build.py` | Writes the items, the item links, extents and summaries, `items.parquet` and `footprints.pmtiles` |
+| `tools/build.py` | Writes the items, the item links, extents and summaries, `items.parquet`, `footprints.parquet` and `footprints.pmtiles` |
 | `tools/styles.py` | Writes the MapLibre styles |
 | `tools/thumbnail.sh` | Renders the thumbnails with chiitiler and the portolan-thumbnails skill |
 | `tools/build_docs.py` | Writes every `README.md` under `catalog/` from the STAC |

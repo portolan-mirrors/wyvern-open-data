@@ -13,7 +13,8 @@ before it is pushed.
 
 `catalog/` is the published catalog. Everything in it is published by
 `tools/publish.py`, including the files `tools/build.py` generates there and
-git ignores (item JSON, `items.parquet`, `footprints.pmtiles`, `versions/`).
+git ignores (item JSON, `items.parquet`, `footprints.parquet`, `footprints.pmtiles`,
+`versions/`).
 Nothing outside it is ever published. Do not add a path outside `publish_dir`
 to `tools/publish.py`.
 

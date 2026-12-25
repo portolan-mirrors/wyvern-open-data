@@ -103,7 +103,7 @@ WHERE license <> 'CC-BY-4.0';
 
 ## Maps
 
-[footprints.pmtiles](./footprints.pmtiles) holds each scene's footprint (layer `footprints`) and a centre point (layer `centres`) with the properties `id`, `datetime`, `year`, `platform`, `band_count`, `spectral_range`, `eo:cloud_cover`, `view:off_nadir` and `keywords`. The styles draw the centres below zoom 7 and the footprints from zoom 5:
+[footprints.pmtiles](./footprints.pmtiles) holds each scene's footprint (layer `footprints`) and a centre point (layer `centres`) with the properties `id`, `datetime`, `year`, `platform`, `band_count`, `spectral_range`, `eo:cloud_cover`, `view:off_nadir` and `keywords`. [footprints.parquet](./footprints.parquet) holds the same footprints and properties as GeoParquet, one row per scene. The styles draw the centres below zoom 7 and the footprints from zoom 5:
 
 - **Scenes by satellite**: Footprints and centre dots coloured by the Dragonette satellite that captured each scene.
 - **Scenes by spectral range (23 or 31 bands)**: Standard VNIR (23 bands, Dragonette-001) against extended VNIR (31 bands, Dragonette-002 and -003).

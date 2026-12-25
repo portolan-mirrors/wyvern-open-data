@@ -18,7 +18,8 @@ per scene, in two collections:
 The imagery is not in this bucket. Every `data`, `data-mask` and
 `pixel-quality-mask` href points at `wyvern-data.com`, and `overview` and
 `thumbnail` at `wyvern-odp.com`. This bucket holds the STAC, one
-`items.parquet` per collection, `footprints.pmtiles`, styles and thumbnails.
+`items.parquet` per collection, `footprints.parquet` and `footprints.pmtiles`, styles and
+thumbnails.
 
 ## Find scenes without walking the STAC
 
